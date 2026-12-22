@@ -708,7 +708,9 @@ function readShared(){
 }
 
 /* ---------- video export: the live rink recorded frame by frame, with the music, all in the browser ---------- */
-let REC=null,ACX=null,ASRCEL=null,ADEST=null;
+let REC=null,ACX=null,ASRCEL=null,ADEST=null,DL;
+// inside Claude the page saves files through the downloads capability; elsewhere a plain download link works
+if(window.claude&&typeof window.claude.use=='function')window.claude.use('downloads').then(d=>{DL=d;if(!d)$('export').hidden=true},()=>{DL=null;$('export').hidden=true});
 function audioTap(){
   // route the music through Web Audio once per file, so it reaches both the speakers and the recording
   try{
@@ -742,9 +744,12 @@ function exportVideo(){
     if(r.cancel){$('rec-msg').textContent='Recording cancelled.';setTimeout(()=>{if(!REC)box.hidden=true},3000);return}
     const blob=new Blob(chunks,{type:(rec.mimeType||type||'video/webm').split(';')[0]}),ext=/mp4/.test(blob.type)?'mp4':'webm';
     const name=((seq.title||'ice-mage').normalize('NFKD').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase()||'ice-mage')+'.'+ext;
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-    $('rec-bar').value=1;$('rec-msg').textContent=`Saved ${name} (${(blob.size/1048576).toFixed(1)} MB).`;setTimeout(()=>{if(!REC)box.hidden=true},8000);
+    const done=t=>{$('rec-bar').value=1;$('rec-msg').textContent=t;setTimeout(()=>{if(!REC)box.hidden=true},8000)},mb=(blob.size/1048576).toFixed(1);
+    if(DL)DL.save({filename:name,data:blob}).then(()=>done(`Saved ${name} (${mb} MB).`),e=>done(e&&e.code=='declined'?'Video not saved.':'Couldn’t save the video here. Try the version at staafl.github.io/icemage.'));
+    else{
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),60000);done(`Saved ${name} (${mb} MB).`);
+    }
   };
   $('export').disabled=true;$('rec-msg').textContent=withMusic?'Recording with music…':'Recording…';
   $('rate').value='1';ptime=0;follow();
