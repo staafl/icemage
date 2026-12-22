@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ice Mage</title>
-<meta name="claude:search" content="Ice Mage is a figure skating choreography planner for building turn, step, jump and spin sequences edge by edge, with notes, printing and example routines. Pick the next turn, step, jump or spin (three turn, bracket, rocker, counter, loop, twizzle, mohawk, choctaw, crossover, cross roll, straight line, Axel, Lutz, Flip, Loop, Salchow, Toe loop, Euler, upright, sit, camel and layback spins, either rotation direction) and see the blade tracing drawn on an overhead rink, coloured by foot, with hollow arrows on outside edges and filled arrows on inside edges. Adjust each edge's radius, length and speed, see the lean angle, and play the sequence back with a moving skater marker. Like a skating tracing diagram or step sequence designer.">
+<meta name="claude:search" content="Ice Mage is a figure skating choreography planner for building turn, step, jump and spin sequences edge by edge, with notes, printing, video export with music and example routines. Pick the next turn, step, jump or spin (three turn, bracket, rocker, counter, loop, twizzle, mohawk, choctaw, crossover, cross roll, straight line, Axel, Lutz, Flip, Loop, Salchow, Toe loop, Euler, upright, sit, camel and layback spins, either rotation direction) and see the blade tracing drawn on an overhead rink, coloured by foot, with hollow arrows on outside edges and filled arrows on inside edges. Adjust each edge's radius, length and speed, see the lean angle, and play the sequence back with a moving skater marker. Like a skating tracing diagram or step sequence designer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -19,8 +19,12 @@ header{padding-block:22px 10px;display:flex;flex-wrap:wrap;align-items:end;gap:6
 h1{font:700 clamp(30px,4vw,44px)/1.05 "Space Grotesk",system-ui,sans-serif;margin:0}
 header p{margin:0;color:var(--mut);max-width:60ch}
 h2{font:700 18px/1.2 "Space Grotesk",system-ui,sans-serif;margin:22px 0 10px}
-main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;padding-bottom:40px;max-width:1500px}
-@media(max-width:960px){main{grid-template-columns:minmax(0,1fr)}}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto auto 1fr;column-gap:24px;padding-bottom:40px;max-width:1500px}
+.tools,.stick,main>section{grid-column:1}
+.panel{grid-column:2;grid-row:1/4}
+@media(max-width:960px){main{grid-template-columns:minmax(0,1fr)}.panel{grid-column:1;grid-row:auto;margin-top:24px}}
+/* the rink and player stay in view while the rest scrolls under them, when the window is tall enough */
+@media(min-height:560px){.stick{position:sticky;top:0;z-index:3;background:var(--bg);padding:8px 0 6px}}
 /* wide screens: the panel scrolls on its own and stays beside the rink */
 @media(min-width:961px){.panel{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;scrollbar-gutter:stable;scrollbar-color:var(--line) transparent}}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 10px}
@@ -68,7 +72,7 @@ svg#rink.drag{cursor:grabbing}
 .rinkwrap.drop{outline:3px dashed var(--acc);outline-offset:-6px}
 #share-box{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
 #share-box input{flex:1 1 260px}
-#share-box[hidden],#mus-ctl[hidden],#mus-tools[hidden]{display:none}
+#share-box[hidden],#rec-box[hidden],#rec-cancel[hidden],#mus-ctl[hidden],#mus-tools[hidden]{display:none}
 textarea{font:inherit;font-size:16px;color:inherit;width:100%;padding:8px 10px;border:1.5px solid var(--ink);border-radius:10px;background:var(--card);resize:vertical}
 textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .prog{margin-top:6px;display:grid;gap:8px}
@@ -137,19 +141,22 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
   <p>Figure skating choreography planner. Add turns, steps, jumps and spins one at a time, shape each edge on the ice, then play it back.</p>
 </header>
 <main class="band">
-  <section>
+  <div class="tools">
     <div class="bar">
       <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
       <button id="redo" title="Redo (Ctrl+Y)">Redo</button>
       <button id="clear" title="Remove everything after the start edge">Clear</button>
       <button id="share">Share</button>
       <button id="print" title="Print the rink and element list, or save as PDF">Print</button>
+      <button id="export" title="Record the playback, with music if loaded, as a video file">Export video</button>
       <select id="ex" aria-label="Load an example routine"></select>
       <span class="sp"></span>
       <span class="seg"><button id="o-lbl" aria-pressed="false" title="Show the edge codes (LFO, RBI…) on the rink">Edge labels</button><button id="o-dash" aria-pressed="false" title="Draw inside edges dashed">Dashes</button></span>
       <span class="seg"><button id="v-rink" aria-pressed="true">Whole rink</button><button id="v-fit" aria-pressed="false">Zoom to sequence</button></span>
     </div>
     <div id="share-box" hidden><input type="text" id="share-url" readonly aria-label="Link to this sequence"><button id="share-copy">Copy link</button><span class="sub" id="share-msg" role="status"></span></div>
+  </div>
+  <div class="stick">
     <div class="rinkwrap"><svg id="rink" viewBox="-34 -18 68 34" role="img" aria-label="Overhead rink showing the sequence tracing"></svg></div>
     <div class="player">
       <button id="play" aria-pressed="false">Play</button>
@@ -158,6 +165,9 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
       <span id="clock">0.0 / 0.0 s</span>
       <select id="rate" aria-label="Playback speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
     </div>
+    <div class="music" id="rec-box" hidden><progress id="rec-bar" class="grow" max="1" value="0"></progress><span id="rec-msg" role="status"></span><button id="rec-cancel">Cancel</button></div>
+  </div>
+  <section>
     <div class="music">
       <button id="mus-pick">Choose music</button><input type="file" id="mus-file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" hidden>
       <span id="mus-name" class="grow"></span>
@@ -548,7 +558,7 @@ function draw(){
     const t=[Math.cos(b.hm),Math.sin(b.hm)],n=[-t[1],t[0]],a=fs*.55,m=b.mid;
     g+=`<path class="arw" stroke="${c}" fill="${b.st.edge=='I'?c:'var(--ice)'}" d="M${P(add(m,t,a))}L${P(add(add(m,t,-a),n,a*.75))}L${P(add(add(m,t,-a),n,-a*.75))}Z"/>`;
     // edge label, outside the curve
-    const ox=m[0]-b.cx,oy=m[1]-b.cy,ol=Math.hypot(ox,oy)||1,lp=[m[0]+ox/ol*fs*1.5,m[1]+oy/ol*fs*1.5];
+    const ox=m[0]-b.cx,oy=m[1]-b.cy,ol=Math.hypot(ox,oy)||1,lp=[m[0]+ox/ol*fs*1.05,m[1]+oy/ol*fs*1.05];
     const et=OPT.labels?(PRN?'#'+(i+1)+' ':'')+code(b.st):PRN?'#'+(i+1):'';
     if(et)top+=`<text class="lbl" x="${lp[0].toFixed(2)}" y="${(-lp[1]).toFixed(2)}" font-size="${(fs*1.05).toFixed(2)}" fill="${c}">${et}</text>`;
     const tu=b.turn;
@@ -558,11 +568,11 @@ function draw(){
       if(v&&v.k=='cusp'){
         g+=`<path class="${cls(tu.prev)}" stroke="${pc}" d="M${P(v.A.p)}C${P(add(v.A.p,v.A.t,v.w*.55))} ${P(add(v.ap,v.n,-v.hgt*.45))} ${P(v.ap)}"/>`;
         g+=`<path class="${cls(b.st)}" stroke="${c}" d="M${P(v.ap)}C${P(add(v.ap,v.n,-v.hgt*.45))} ${P(add(v.B.p,v.B.t,-v.w*.55))} ${P(v.B.p)}"/>`;
-        lpos=add(v.ap,v.n,fs*1.1);
+        lpos=add(v.ap,v.n,fs*.8);
       }else if(tu.jump){
         g+=`<path class="air" d="${poly(tu.pts)}"/>`;
         if(e.toe){const tp=add(p,tu.T,-fs*.45);g+=`<circle cx="${tp[0].toFixed(3)}" cy="${(-tp[1]).toFixed(3)}" r="${(fs*.3).toFixed(2)}" fill="var(--ink)"/>`}
-        lpos=add(tu.pts[4],tu.N,fs*1.4);
+        lpos=add(tu.pts[4],tu.N,fs);
       }else if(tu.spin){
         // the spin symbol is drawn larger than life around each spiral's centre, like the turn points
         const k=Math.max(1,fs*1.2/.5),vp=[];let last=null;
@@ -574,14 +584,14 @@ function draw(){
           last=sp[sp.length-1];vp.push(...sp);
         });
         const xs=vp.map(q=>q[0]),ys=vp.map(q=>q[1]);
-        lpos=[(Math.min(...xs)+Math.max(...xs))/2,Math.max(...ys)+fs*1.1];
+        lpos=[(Math.min(...xs)+Math.max(...xs))/2,Math.max(...ys)+fs*.8];
       }else if(e.coil){
         g+=`<path class="${cls(tu.prev)}" stroke="${pc}" d="${poly(tu.pts)}"/>`;
-        lpos=add(tu.pts[tu.pts.length>>1],tu.N,-tu.s0*fs*1.6);
+        lpos=add(tu.pts[tu.pts.length>>1],tu.N,-tu.s0*fs*1.15);
       }else if(v&&v.k=='step'){
-        lpos=add(p,v.sv,v.off+fs*1.3);
+        lpos=add(p,v.sv,v.off+fs*.9);
       }else{
-        lpos=add(p,tu.N,-tu.s0*fs*1.4);
+        lpos=add(p,tu.N,-tu.s0*fs);
       }
       const txt=e.jump?jname(b.sg):e.spin?sname(b.sg):e.s+(tu.el=='twizzle'?' '+(b.sg.rot||1):'');
       if(tu.pts&&!tu.spin)hits+=`<path class="hit" data-i="${i}" d="${poly(tu.pts)}"/>`;
@@ -695,6 +705,81 @@ function readShared(){
     o.segs.forEach(g=>{if(g.note!=null&&typeof g.note!='string')delete g.note});
     return o;
   }catch(e){return null}
+}
+
+/* ---------- video export: the live rink recorded frame by frame, with the music, all in the browser ---------- */
+let REC=null,ACX=null,ASRCEL=null,ADEST=null;
+function audioTap(){
+  // route the music through Web Audio once per file, so it reaches both the speakers and the recording
+  try{
+    if(!ACX)ACX=new(window.AudioContext||window.webkitAudioContext)();
+    if(ASRCEL!==AU){const src=ACX.createMediaElementSource(AU);src.connect(ACX.destination);ADEST=ACX.createMediaStreamDestination();src.connect(ADEST);ASRCEL=AU}
+    ACX.resume();return ADEST.stream;
+  }catch(e){return null}
+}
+function snapCSS(){
+  // resolve the theme colours and copy the rink's own rules, so the SVG renders the same outside the page
+  const vars=['bg','ink','mut','card','ice','line','lf','rf','acc'].map(v=>{const d=document.createElement('i');d.style.color=`var(--${v})`;document.body.appendChild(d);const c=getComputedStyle(d).color;d.remove();return`--${v}:${c}`}).join(';');
+  const want=/^(\.ice|\.mark|\.tr|\.dash \.tr\.in|\.air|\.dot|\.judges|\.jl|\.lbl|\.tl|\.skring|\.blade|\.face|\.arw)$/;let css='';
+  for(const sh of document.styleSheets){let rs;try{rs=sh.cssRules}catch(e){continue}for(const r of rs)if(r.selectorText&&want.test(r.selectorText))css+=r.cssText}
+  return`svg{${vars}}${css}.halo,.hit{display:none}`;
+}
+const VIDEO_TYPES=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+function exportVideo(){
+  if(REC)return;
+  const box=$('rec-box');box.hidden=false;$('rec-cancel').hidden=false;
+  if(typeof MediaRecorder=='undefined'||!HTMLCanvasElement.prototype.captureStream){$('rec-msg').textContent='This browser can’t record video. Try Chrome, Edge or Firefox.';$('rec-cancel').hidden=true;return}
+  setPlay(false);stopListen();
+  const W=1280,H=720,TOP=80,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const tracks=[...cv.captureStream(30).getVideoTracks()],withMusic=!!(AU&&AU.duration&&mstart()<AU.duration);
+  if(withMusic){const a=audioTap();if(a)tracks.push(...a.getAudioTracks())}
+  const type=VIDEO_TYPES.find(t=>MediaRecorder.isTypeSupported(t))||'';
+  let rec;try{rec=new MediaRecorder(new MediaStream(tracks),type?{mimeType:type,videoBitsPerSecond:6e6}:{})}catch(e){$('rec-msg').textContent='Couldn’t start recording in this browser.';$('rec-cancel').hidden=true;return}
+  const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  REC={rec,cv,cx:cv.getContext('2d'),W,H,TOP,css:snapCSS(),busy:false,cancel:false,endAt:0};
+  rec.onstop=()=>{
+    const r=REC;REC=null;$('export').disabled=false;$('rec-cancel').hidden=true;
+    if(r.cancel){$('rec-msg').textContent='Recording cancelled.';setTimeout(()=>{if(!REC)box.hidden=true},3000);return}
+    const blob=new Blob(chunks,{type:(rec.mimeType||type||'video/webm').split(';')[0]}),ext=/mp4/.test(blob.type)?'mp4':'webm';
+    const name=((seq.title||'ice-mage').normalize('NFKD').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase()||'ice-mage')+'.'+ext;
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    $('rec-bar').value=1;$('rec-msg').textContent=`Saved ${name} (${(blob.size/1048576).toFixed(1)} MB).`;setTimeout(()=>{if(!REC)box.hidden=true},8000);
+  };
+  $('export').disabled=true;$('rec-msg').textContent=withMusic?'Recording with music…':'Recording…';
+  $('rate').value='1';ptime=0;follow();
+  rec.start(1000);setPlay(true);requestAnimationFrame(recLoop);
+}
+const stopRec=c=>{const r=REC;if(!r||r.rec.state=='inactive')return;if(c)r.cancel=true;r.rec.stop()};
+function recLoop(){
+  const r=REC;if(!r||r.rec.state=='inactive')return;
+  if(!r.busy)recPaint();
+  if(!playing){
+    if(ptime<TL.T-1e-6){stopRec(true);return}
+    // hold the last frame for a second
+    if(!r.endAt)r.endAt=performance.now()+1000;else if(performance.now()>r.endAt){stopRec(false);return}
+  }
+  $('rec-bar').value=TL.T?Math.min(1,ptime/TL.T):1;
+  requestAnimationFrame(recLoop);
+}
+function recPaint(){
+  const r=REC,bb=svg.getBoundingClientRect(),q=poseAt(TL,ptime);r.busy=true;
+  const src=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${svg.getAttribute('viewBox')}" width="${bb.width.toFixed(0)}" height="${bb.height.toFixed(0)}"${OPT.dashes?' class="dash"':''}><style>${r.css}</style>${svg.innerHTML}</svg>`;
+  const url=URL.createObjectURL(new Blob([src],{type:'image/svg+xml'})),img=new Image();
+  img.onload=()=>{
+    const{cx,W,H,TOP}=r,col=v=>{const d=document.createElement('i');d.style.color=`var(--${v})`;document.body.appendChild(d);const c=getComputedStyle(d).color;d.remove();return c};
+    r.col=r.col||{card:col('card'),ink:col('ink'),mut:col('mut')};
+    cx.fillStyle=r.col.card;cx.fillRect(0,0,W,H);
+    cx.drawImage(img,0,TOP,W,H-TOP);
+    cx.fillStyle=r.col.ink;cx.textBaseline='alphabetic';
+    cx.font='700 32px "Space Grotesk",system-ui,sans-serif';cx.textAlign='left';cx.fillText(seq.title||'Ice Mage',32,42,W-360);
+    const sg=seq.segs[q.i];
+    cx.font='500 20px Inter,system-ui,sans-serif';cx.fillStyle=r.col.mut;cx.fillText(q.i?`${elName(sg,1)} → ${code(q.st)}`:`Start · ${code(q.st)}`,32,70,W-360);
+    cx.textAlign='right';cx.fillStyle=r.col.ink;cx.font='700 30px "Space Grotesk",system-ui,sans-serif';cx.fillText(`${mmss(ptime)} / ${mmss(TL.T)}`,W-32,42);
+    URL.revokeObjectURL(url);r.busy=false;
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);r.busy=false};
+  img.src=url;
 }
 
 /* ---------- names ---------- */
@@ -914,6 +999,8 @@ for(const[id,k]of[['prog-title','title'],['prog-notes','notes']]){
   $(id).addEventListener('input',e=>{if(!txtEd){commit();txtEd=true}const v=e.target.value;if(v.trim())seq[k]=v;else delete seq[k];store()});
   $(id).addEventListener('change',()=>{txtEd=false;render()});
 }
+$('export').onclick=exportVideo;
+$('rec-cancel').onclick=()=>{if(REC){stopRec(true);setPlay(false)}};
 $('print').onclick=()=>{setPlay(false);buildPrint();print()};
 addEventListener('beforeprint',buildPrint);
 $('ex').innerHTML='<option value="">Examples…</option>'+EXAMPLES.map((x,k)=>`<option value="${k}">${esc(x.title)}</option>`).join('');
