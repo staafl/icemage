@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ice Mage</title>
-<meta name="claude:search" content="Ice Mage is a figure skating planner for building turn and step sequences edge by edge. Pick the next turn or step (three turn, bracket, rocker, counter, loop, twizzle, mohawk, choctaw, crossover, cross roll) and see the blade tracing drawn on an overhead rink, coloured by foot with solid outside and dashed inside edges. Adjust each edge's radius, length and speed, see the lean angle, and play the sequence back with a moving skater marker. Like a skating tracing diagram or step sequence designer.">
+<meta name="claude:search" content="Ice Mage is a figure skating planner for building turn and step sequences edge by edge. Pick the next turn, step, jump or spin (three turn, bracket, rocker, counter, loop, twizzle, mohawk, choctaw, crossover, cross roll, straight line, Axel, Lutz, Flip, Loop, Salchow, Toe loop, Euler, upright, sit, camel and layback spins, either rotation direction) and see the blade tracing drawn on an overhead rink, coloured by foot with solid outside and dashed inside edges. Adjust each edge's radius, length and speed, see the lean angle, and play the sequence back with a moving skater marker. Like a skating tracing diagram or step sequence designer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -40,6 +40,10 @@ svg#rink.drag{cursor:grabbing}
 .mark{fill:none;stroke:var(--line);stroke-width:1.5px;vector-effect:non-scaling-stroke}
 .tr{fill:none;stroke-width:3.5px;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .tr.in{stroke-dasharray:9 6}
+.air{fill:none;stroke:var(--ink);stroke-width:2.5px;stroke-dasharray:1 6;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.dot{fill:var(--line)}
+.judges{fill:var(--ink)}
+.jl{fill:var(--bg);font-family:"Space Grotesk",system-ui,sans-serif;font-weight:700;text-anchor:middle;dominant-baseline:central}
 .halo{fill:none;stroke:var(--acc);stroke-opacity:.28;stroke-width:16px;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .hit{fill:none;stroke:transparent;stroke-width:22px;vector-effect:non-scaling-stroke;cursor:pointer}
 .lbl{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:700;paint-order:stroke;stroke:var(--ice);stroke-linejoin:round;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
@@ -72,6 +76,11 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
 .grid button{display:flex;flex-direction:column;align-items:flex-start;padding:7px 10px;line-height:1.25;text-align:left}
 .grid button span{font:700 15px "Space Grotesk",system-ui,sans-serif;color:var(--mut)}
+.grp.sw2{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
+.seg.sm button{min-height:36px;padding:4px 10px;font-size:14px}
+.prow{display:grid;grid-template-columns:minmax(0,1.2fr) 64px minmax(0,1.2fr) 40px;gap:6px;align-items:center;margin:6px 0}
+.prow button{min-height:40px;padding:4px}
+.prow input{min-height:40px}
 .row{display:grid;grid-template-columns:84px minmax(0,1fr) 76px;gap:10px;align-items:center;margin:6px 0}
 .row output{text-align:right;font-variant-numeric:tabular-nums}
 .row label{font-size:15px;line-height:1.2}
@@ -88,7 +97,7 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
 <body>
 <header class="band">
   <h1>Ice Mage</h1>
-  <p>Add turns and steps one at a time, shape each edge on the ice, then play it back.</p>
+  <p>Add turns, steps, jumps and spins one at a time, shape each edge on the ice, then play it back.</p>
 </header>
 <main class="band">
   <section>
@@ -98,7 +107,7 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
       <span class="sp"></span>
       <span class="seg"><button id="v-rink" aria-pressed="true">Whole rink</button><button id="v-fit" aria-pressed="false">Zoom to sequence</button></span>
     </div>
-    <div class="rinkwrap"><svg id="rink" viewBox="-31 -16 62 32" role="img" aria-label="Overhead rink showing the sequence tracing"></svg></div>
+    <div class="rinkwrap"><svg id="rink" viewBox="-34 -18 68 34" role="img" aria-label="Overhead rink showing the sequence tracing"></svg></div>
     <div class="player">
       <button id="play" aria-pressed="false">Play</button>
       <button id="rew">Restart</button>
@@ -111,6 +120,7 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
       <span><i class="sw" style="color:var(--lf)"></i>Left foot</span>
       <span><i class="sw" style="color:var(--rf)"></i>Right foot</span>
       <span>Solid: outside edge · dashed: inside edge</span>
+      <span>Dotted: in the air · dot at take-off: toe pick · ↻ clockwise</span>
       <span>Arrow on the skater: way they face</span>
       <span>Click an edge to edit it · drag the ice to move the start</span>
     </div>
@@ -126,6 +136,8 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
     <div class="grp">Turns on one foot</div><div class="grid" id="g-t"></div>
     <div class="grp">Steps onto the other foot</div><div class="grid" id="g-s"></div>
     <div class="grp">Edge</div><div class="grid" id="g-e"></div>
+    <div class="grp sw2">Jumps <span class="seg sm"><button id="nj-a">↺ Anticlockwise</button><button id="nj-c">↻ Clockwise</button></span></div><div class="grid" id="g-j"></div>
+    <div class="grp sw2">Spins <span class="seg sm"><button id="ns-a">↺ Anticlockwise</button><button id="ns-c">↻ Clockwise</button></span></div><div class="grid" id="g-p"></div>
 
     <h2 id="sel-title">Selected edge</h2>
     <div id="sel"></div>
@@ -164,8 +176,32 @@ const EL={
   crossover:{n:'Crossover',s:'X',g:'s',f:1,e:1,x:1},
   chasse:{n:'Chassé',s:'Chs',g:'s',f:1,e:1},
   crossroll:{n:'Cross roll',s:'XR',g:'s',f:1,x:1},
-  change:{n:'Change of edge',s:'CE',g:'e',e:1}
+  change:{n:'Change of edge',s:'CE',g:'e',e:1},
+  straight:{n:'Straight line',s:'St',g:'e',straight:1},
+  /* jumps, as for an anticlockwise jumper (clockwise mirrors the feet) · to: take-off edges · land: landing edge · toe: toe-assisted · half: Axel's extra half · fixed: revolutions */
+  axel:{n:'Axel',s:'A',g:'j',jump:1,to:['LFO'],land:'RBO',half:1},
+  lutz:{n:'Lutz',s:'Lz',g:'j',jump:1,to:['LBO'],land:'RBO',toe:1},
+  flip:{n:'Flip',s:'F',g:'j',jump:1,to:['LBI','LBO'],land:'RBO',toe:1},
+  loopj:{n:'Loop jump',s:'Lo',g:'j',jump:1,to:['RBO'],land:'RBO'},
+  salchow:{n:'Salchow',s:'S',g:'j',jump:1,to:['LBI'],land:'RBO'},
+  toe:{n:'Toe loop',s:'T',g:'j',jump:1,to:['RBO'],land:'RBO',toe:1},
+  waltz:{n:'Waltz jump',s:'W',g:'j',jump:1,to:['LFO'],land:'RBO',fixed:.5},
+  euler:{n:'Euler',s:'Eu',g:'j',jump:1,to:['RBO'],land:'LBI',fixed:1},
+  spin:{n:'Spin',s:'Sp',g:'p',spin:1}
 };
+const POS={U:'Upright',S:'Sit',C:'Camel',L:'Layback'};
+const SPINP={U:[{pos:'U',rev:6}],S:[{pos:'S',rev:6}],C:[{pos:'C',rev:6}],L:[{pos:'L',rev:6}],combo:[{pos:'C',rev:3},{pos:'S',rev:3,back:1},{pos:'U',rev:3,back:1}]};
+const SPIN_RATE=2.5;
+/* clockwise mirrors the foot of an edge code */
+const mc=(c,cw)=>cw?FLIP[c[0]]+c.slice(1):c;
+const sc=c=>({foot:c[0],dir:c[1],edge:c[2]});
+const jrev=sg=>{const e=EL[sg.el];return e.fixed||(sg.n||1)+(e.half?.5:0)};
+const jair=rv=>.38+.08*rv;
+const jname=sg=>{const e=EL[sg.el];return(e.fixed?'':(sg.n||1))+e.s+(sg.cw?' ↻':'')};
+const sparts=sg=>sg.parts&&sg.parts.length?sg.parts:SPINP.U;
+const sname=sg=>{const p=sparts(sg),cf=p.some((q,k)=>k&&!!q.back!=!!p[k-1].back);return(cf?'C':'')+(p.length>1?'Co':p[0].pos)+'Sp'+(sg.cw?' ↻':'')};
+const srev=sg=>sparts(sg).reduce((a,q)=>a+(+q.rev||0),0);
+const isStr=sg=>sg.el=='straight';
 const ROTS=[1,1.5,2,2.5,3,3.5,4], G=9.81, TS=.35, VDEF=3;
 const SAMPLE={start:{x:-4,y:-11.5,h:0,foot:'L',dir:'F',edge:'O'},segs:[
   {r:7,a:100,v:3.5},
@@ -174,7 +210,8 @@ const SAMPLE={start:{x:-4,y:-11.5,h:0,foot:'L',dir:'F',edge:'O'},segs:[
   {el:'rocker',r:4.5,a:110,v:2.5,ts:TS},
   {el:'mohawk',r:5,a:70,v:3},
   {el:'twizzle',rot:2,r:6,a:60,v:3},
-  {el:'bracket',r:5,a:90,v:2.5,ts:TS}
+  {el:'bracket',r:5,a:90,v:2.5,ts:TS},
+  {el:'flip',n:2,r:7,a:80,v:3.5}
 ]};
 
 const sense=s=>(s.foot=='L'?1:-1)*(s.edge=='O'?1:-1)*(s.dir=='F'?1:-1);
@@ -187,6 +224,8 @@ const fcol=f=>f=='L'?'var(--lf)':'var(--rf)';
 
 function apply(st,sg){
   const e=EL[sg.el], n={...st};
+  if(e.jump)return sc(mc(e.land,sg.cw));
+  if(e.spin)return sc(mc('RBO',sg.cw));
   if(e.f)n.foot=FLIP[n.foot];
   if(e.d)n.dir=FLIP[n.dir];
   if(e.e)n.edge=FLIP[n.edge];
@@ -213,14 +252,37 @@ function build(q){
           pts.push([cx+T[0]*w+vx*c-vy*sn,cy+T[1]*w+vx*sn+vy*c]);
         }
         turn.pts=pts;x=pts[m][0];y=pts[m][1];
+      }else if(e.jump){
+        // flight: straight on along the take-off line, as long as the landing speed carries the skater
+        const rv=jrev(sg),ta=jair(rv),L=spd(sg)*ta,pts=[],need=e.to.map(c=>mc(c,sg.cw));
+        for(let k=0;k<=8;k++)pts.push([x+T[0]*L*k/8,y+T[1]*L*k/8]);
+        Object.assign(turn,{pts,jump:1,ta,rv,need,bad:!need.includes(code(st))});
+        x+=T[0]*L;y+=T[1]*L;
+      }else if(e.spin){
+        // a tight spiral per position; a change of foot steps out and starts a new spiral
+        const sgn=sg.cw?-1:1,all=[];let p=[x,y],t=T,cen=null,pb=null;turn.spin=[];
+        sparts(sg).forEach((q,k)=>{
+          const bk=!!q.back,pst=sc(mc(bk?'RBO':'LBI',sg.cw)),pts=[];let r0=.2,r1=.2,loops=1;
+          if(k==0||bk!=pb){
+            if(k){pts.push(p);p=add(p,t,.8)}
+            cen=add(p,[-t[1],t[0]],sgn*.5);r0=.5;loops=2;
+          }
+          const a0=Math.atan2(p[1]-cen[1],p[0]-cen[0]),M=loops*40;
+          for(let j=0;j<=M;j++){const u=j/M,rr=r0+(r1-r0)*u,f=a0+sgn*2*Math.PI*loops*u;pts.push([cen[0]+rr*Math.cos(f),cen[1]+rr*Math.sin(f)])}
+          const a=pts[pts.length-2],b=pts[pts.length-1],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
+          p=b;t=[(b[0]-a[0])/l,(b[1]-a[1])/l];pb=bk;
+          turn.spin.push({pts,st:pst,rev:+q.rev||1,step:k>0&&pts.length>M+1,cen:[...cen]});all.push(...pts);
+        });
+        turn.pts=all;turn.sgn=sgn;x=p[0];y=p[1];h=Math.atan2(t[1],t[0]);
       }
       st=apply(st,sg);
     }
-    const s=sense(st),r=sg.r,a=sg.a*D,cx=x-s*r*Math.sin(h),cy=y+s*r*Math.cos(h),vx=x-cx,vy=y-cy;
-    const m=Math.max(16,Math.ceil(sg.a/2)),pts=[];
+    // a straight line is an arc with a huge radius, so everything downstream works unchanged
+    const str=isStr(sg),s=sense(st),r=str?1e4:sg.r,a=str?(sg.len||5)/r:sg.a*D,cx=x-s*r*Math.sin(h),cy=y+s*r*Math.cos(h),vx=x-cx,vy=y-cy;
+    const m=str?4:Math.max(16,Math.ceil(sg.a/2)),pts=[];
     for(let k=0;k<=m;k++){const f=s*a*k/m,c=Math.cos(f),sn=Math.sin(f);pts.push([cx+vx*c-vy*sn,cy+vx*sn+vy*c])}
     const hm=h+s*a/2;h+=s*a;x=pts[m][0];y=pts[m][1];
-    return {i,sg,st:{...st},s,pts,turn,cx,cy,hm,mid:pts[m>>1]};
+    return {i,sg,st:{...st},s,R:r,pts,turn,cx,cy,hm,mid:pts[m>>1]};
   });
 }
 
@@ -242,7 +304,14 @@ function timeline(B){
     const v0=spd(b.sg),v1=B[i+1]?spd(B[i+1].sg):v0,tu=b.turn;
     if(tu){
       const e=EL[tu.el];
-      if(tu.pts){
+      if(tu.jump){
+        const c=cumOf(tu.pts),L=c[c.length-1],dur=tu.ta;
+        P.push({pts:tu.pts,c,L,d0:d,i,t0:t,dur,v0:L/dur,v1:L/dur,st:tu.prev,vs:L/dur,air:1,tw:(b.sg.cw?-1:1)*2*Math.PI*tu.rv});t+=dur;d+=L;
+      }else if(tu.spin){
+        // spinning on the spot: the drawn spiral is a symbol, so it adds no distance
+        tu.spin.forEach(q=>{const c=cumOf(q.pts),L=c[c.length-1],dur=q.rev/SPIN_RATE+(q.step?.4:0);
+          P.push({pts:q.pts,c,L,d0:d,i,t0:t,dur,v0:L/dur,v1:L/dur,st:q.st,vs:0,nod:1,tw:tu.sgn*2*Math.PI*q.rev});t+=dur});
+      }else if(tu.pts){
         const c=cumOf(tu.pts),L=c[c.length-1],tw=tu.el=='twizzle',dur=tw?(b.sg.rot||1)*.35:L/v0;
         P.push({pts:tu.pts,c,L,d0:d,i,t0:t,dur,v0:L/dur,v1:L/dur,st:tu.prev,vs:v0,tw:tw?tu.s0*2*Math.PI*(b.sg.rot||1):0});t+=dur;d+=L;
       }else if(e.d)E.push({t,from:tu.prev.dir,rs:(e.rs||1)*tu.s0});
@@ -262,8 +331,8 @@ function poseAt(tl,tau){
   if(pc.tw){const a0=at(pc.pts,pc.c,0);face=Math.atan2(a0.t[1],a0.t[0])+back(pc.st.dir)+pc.tw*(pc.dur?lt/pc.dur:0)}
   const Wn=.18;
   for(const ev of tl.E)if(Math.abs(tau-ev.t)<Wn){face=hd+back(ev.from)+ev.rs*Math.PI*(tau-ev.t+Wn)/(2*Wn)}
-  const sp=pc.vs||pc.v0+k*Math.min(s,pc.L);
-  return{p:a.p,hd,face,st:pc.st,i:pc.i,sp,dist:pc.d0+Math.max(0,Math.min(s,pc.L))};
+  const sp=pc.vs!=null?pc.vs:pc.v0+k*Math.min(s,pc.L);
+  return{p:a.p,hd,face,st:pc.st,i:pc.i,sp,air:pc.air,dist:pc.d0+(pc.nod?0:Math.max(0,Math.min(s,pc.L)))};
 }
 
 /* ---------- state ---------- */
@@ -280,7 +349,7 @@ const poly=pts=>'M'+pts.map(P).join('L');
 const inRink=([x,y])=>{const ax=Math.abs(x),ay=Math.abs(y);if(ax>30||ay>15)return false;if(ax>21.5&&ay>6.5)return Math.hypot(ax-21.5,ay-6.5)<=8.5;return true};
 
 function viewBox(B){
-  if(mode=='rink')return[-31,-16,62,32];
+  if(mode=='rink')return[-34,-18,68,34];
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   B.forEach(b=>[...b.pts,...(b.turn&&b.turn.pts||[])].forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}));
   let w=Math.max(x1-x0+6,12),hh=Math.max(y1-y0+6,6);
@@ -304,7 +373,7 @@ function tracings(B,fs){
       const ov=Math.min(Math.max(.5,fs*1.2),Ls[i]*.4),off=Math.max(.18,fs*.32);
       const right=tu.prev.dir=='F'?[-tu.N[0],-tu.N[1]]:tu.N;
       let sd=b.st.foot=='R'?1:-1;if(e.x)sd=-sd;
-      const sv=[right[0]*sd,right[1]*sd],pb=B[i-1],ang=ov*.6/pb.sg.r,tail=[],vx=p[0]-pb.cx,vy=p[1]-pb.cy;
+      const sv=[right[0]*sd,right[1]*sd],pb=B[i-1],ang=ov*.6/pb.R,tail=[],vx=p[0]-pb.cx,vy=p[1]-pb.cy;
       for(let k=0;k<=8;k++){const f=pb.s*ang*k/8,c=Math.cos(f),sn=Math.sin(f);tail.push([pb.cx+vx*c-vy*sn,pb.cy+vx*sn+vy*c])}
       trim[i].s=ov;
       vis[i]={k:'step',S:add(add(p,sv,off),tu.T,-ov*.25),E:at(b.pts,C[i],ov),T:tu.T,ov,off,sv,tail};
@@ -316,7 +385,12 @@ function tracings(B,fs){
 function draw(){
   const B=build(seq),vb=viewBox(B),fs=vb[2]/46,{C,Ls,trim,vis}=tracings(B,fs);
   svg.setAttribute('viewBox',vb.map(v=>v.toFixed(2)).join(' '));
-  let g=`<rect class="ice" x="-30" y="-15" width="60" height="30" rx="8.5"/><line class="mark" x1="0" y1="-15" x2="0" y2="15"/><circle class="mark" r="4.5"/><line class="mark" x1="-8.5" y1="-15" x2="-8.5" y2="15" stroke-dasharray="6 6"/><line class="mark" x1="8.5" y1="-15" x2="8.5" y2="15" stroke-dasharray="6 6"/>`;
+  let g=`<rect class="ice" x="-30" y="-15" width="60" height="30" rx="8.5"/><line class="mark" x1="0" y1="-15" x2="0" y2="15"/><circle class="mark" r="4.5"/><line class="mark" x1="-8.5" y1="-15" x2="-8.5" y2="15" stroke-dasharray="6 6"/><line class="mark" x1="8.5" y1="-15" x2="8.5" y2="15" stroke-dasharray="6 6"/>`+
+    // hockey markings for orientation: goal lines, end-zone circles, face-off dots; judges outside the top boards
+    `<line class="mark" x1="-26" y1="-13.7" x2="-26" y2="13.7"/><line class="mark" x1="26" y1="-13.7" x2="26" y2="13.7"/>`+
+    [[-20,7],[-20,-7],[20,7],[20,-7]].map(([x,y])=>`<circle class="mark" cx="${x}" cy="${y}" r="4.5"/><circle class="dot" cx="${x}" cy="${y}" r=".3"/>`).join('')+
+    [[-7,7],[-7,-7],[7,7],[7,-7],[0,0]].map(([x,y])=>`<circle class="dot" cx="${x}" cy="${y}" r=".3"/>`).join('')+
+    `<rect class="judges" x="-7" y="-17.6" width="14" height="1.9" rx=".5"/><text class="jl" x="0" y="-16.62" font-size="1.15">Judges</text>`;
   let top='',hits='',out=false;
   const cls=st=>`tr${st.edge=='I'?' in':''}`;
   B.forEach((b,i)=>{
@@ -343,6 +417,22 @@ function draw(){
         g+=`<path class="${cls(tu.prev)}" stroke="${pc}" d="M${P(v.A.p)}C${P(add(v.A.p,v.A.t,v.w*.55))} ${P(add(v.ap,v.n,-v.hgt*.45))} ${P(v.ap)}"/>`;
         g+=`<path class="${cls(b.st)}" stroke="${c}" d="M${P(v.ap)}C${P(add(v.ap,v.n,-v.hgt*.45))} ${P(add(v.B.p,v.B.t,-v.w*.55))} ${P(v.B.p)}"/>`;
         lpos=add(v.ap,v.n,fs*1.1);
+      }else if(tu.jump){
+        g+=`<path class="air" d="${poly(tu.pts)}"/>`;
+        if(e.toe){const tp=add(p,tu.T,-fs*.45);g+=`<circle cx="${tp[0].toFixed(3)}" cy="${(-tp[1]).toFixed(3)}" r="${(fs*.3).toFixed(2)}" fill="var(--ink)"/>`}
+        lpos=add(tu.pts[4],tu.N,fs*1.4);
+      }else if(tu.spin){
+        // the spin symbol is drawn larger than life around each spiral's centre, like the turn points
+        const k=Math.max(1,fs*1.2/.5),vp=[];let last=null;
+        tu.spin.forEach(q=>{
+          const sp=(q.step?q.pts.slice(1):q.pts).map(t=>[q.cen[0]+(t[0]-q.cen[0])*k,q.cen[1]+(t[1]-q.cen[1])*k]);
+          if(q.step&&last)sp.unshift(last);
+          g+=`<path class="${cls(q.st)}" stroke="${fcol(q.st.foot)}" d="${poly(sp)}"/>`;
+          hits+=`<path class="hit" data-i="${i}" d="${poly(sp)}"/>`;
+          last=sp[sp.length-1];vp.push(...sp);
+        });
+        const xs=vp.map(q=>q[0]),ys=vp.map(q=>q[1]);
+        lpos=[(Math.min(...xs)+Math.max(...xs))/2,Math.max(...ys)+fs*1.1];
       }else if(e.coil){
         g+=`<path class="${cls(tu.prev)}" stroke="${pc}" d="${poly(tu.pts)}"/>`;
         lpos=add(tu.pts[tu.pts.length>>1],tu.N,-tu.s0*fs*1.6);
@@ -351,8 +441,9 @@ function draw(){
       }else{
         lpos=add(p,tu.N,-tu.s0*fs*1.4);
       }
-      const txt=e.s+(tu.el=='twizzle'?' '+(b.sg.rot||1):'');
-      top+=`<text class="lbl tl" x="${lpos[0].toFixed(2)}" y="${(-lpos[1]).toFixed(2)}" font-size="${(fs*.95).toFixed(2)}">${esc(txt)}</text>`;
+      const txt=e.jump?jname(b.sg):e.spin?sname(b.sg):e.s+(tu.el=='twizzle'?' '+(b.sg.rot||1):'');
+      if(tu.pts&&!tu.spin)hits+=`<path class="hit" data-i="${i}" d="${poly(tu.pts)}"/>`;
+      top+=`<text class="lbl ${tu.bad?'':'tl'}"${tu.bad?' fill="var(--acc)"':''} x="${lpos[0].toFixed(2)}" y="${(-lpos[1]).toFixed(2)}" font-size="${(fs*.95).toFixed(2)}">${esc(txt)}</text>`;
     }
     hits+=`<path class="hit" data-i="${i}" d="${poly(b.pts)}" tabindex="0" role="button" aria-label="Edge ${i+1}, ${code(b.st)}"/>`;
   });
@@ -373,7 +464,7 @@ function drawSkater(){
   const p=q.p,tip=add(p,f,FS*2.3),hl=FS*.6,fn=[-f[1],f[0]];
   g.innerHTML=`<circle class="skring" cx="${p[0].toFixed(3)}" cy="${(-p[1]).toFixed(3)}" r="${(FS*1.4).toFixed(2)}"/>`+
     `<path class="face" d="M${P(p)}L${P(tip)}M${P(add(add(tip,f,-hl),fn,hl*.7))}L${P(tip)}L${P(add(add(tip,f,-hl),fn,-hl*.7))}"/>`+
-    `<path class="blade" fill="${fcol(q.st.foot)}" d="M${P(add(add(p,t,bl),n,bw*.3))}Q${P(add(p,t,bl*1.25))} ${P(add(add(p,t,bl),n,-bw*.3))}L${P(add(add(p,t,-bl),n,-bw*.5))}L${P(add(add(p,t,-bl),n,bw*.5))}Z"/>`;
+    `<path class="blade" fill="${fcol(q.st.foot)}"${q.air?' fill-opacity=".25" stroke-dasharray="2 3"':''} d="M${P(add(add(p,t,bl),n,bw*.3))}Q${P(add(p,t,bl*1.25))} ${P(add(add(p,t,bl),n,-bw*.3))}L${P(add(add(p,t,-bl),n,-bw*.5))}L${P(add(add(p,t,-bl),n,bw*.5))}Z"/>`;
   if(document.activeElement!==$('scrub'))$('scrub').value=TL.T?Math.round(ptime/TL.T*1000):0;
   $('clock').textContent=`${ptime.toFixed(1)} / ${TL.T.toFixed(1)} s · ${fmt(q.sp)} m/s`;
   $('totals').textContent=totals(ptime>1e-6?q:null);
@@ -398,10 +489,20 @@ function totals(q){
   return q?`${e} · ${ptime.toFixed(1)} / ${T} s · ${Math.min(q.dist,TL.D).toFixed(1)} / ${D} m`:`${e} · ${T} s · ${D} m`;
 }
 
+/* ---------- names ---------- */
+function elName(sg,long){
+  const e=EL[sg.el];
+  if(e.jump)return long?`${jname(sg)} (${e.n}, ${jrev(sg)} rev)`:jname(sg);
+  if(e.spin)return long?`${sname(sg)} (${sparts(sg).map(q=>`${POS[q.pos]} ${q.rev}${q.back?' back':''}`).join(' → ')})`:`${sname(sg)} ${srev(sg)}`;
+  if(isStr(sg))return long?`Straight line ${fmt(sg.len||5)} m`:'Straight';
+  return e.n+(sg.el=='twizzle'?(long?` (${sg.rot||1} rot)`:' '+(sg.rot||1)):'');
+}
+
 /* ---------- panel ---------- */
 function info(i){
   const sg=seq.segs[i],v0=spd(sg),v1=seq.segs[i+1]?spd(seq.segs[i+1]):v0,vm=Math.max(v0,v1);
-  return{len:sg.r*sg.a*D,dur:TL?TL.P.filter(q=>q.i==i).reduce((s,q)=>s+q.dur,0):0,lean:Math.atan(vm*vm/(G*sg.r))/D};
+  const R=isStr(sg)?1e4:sg.r;
+  return{len:isStr(sg)?(sg.len||5):sg.r*sg.a*D,dur:TL?TL.P.filter(q=>q.i==i).reduce((s,q)=>s+q.dur,0):0,lean:Math.atan(vm*vm/(G*R))/D};
 }
 function render(){
   const B=draw(),end=B[B.length-1].st;
@@ -411,7 +512,13 @@ function render(){
   $('now-desc').textContent=desc(end);
   for(const gr of['t','s','e'])
     $('g-'+gr).innerHTML=Object.entries(EL).filter(([,e])=>e.g==gr).map(([k,e])=>`<button data-el="${k}"><b>${e.n}</b><span>→ ${code(apply(end,{el:k,rot:k=='twizzle'?1:0}))}</span></button>`).join('');
-  $('list').innerHTML=B.map(b=>`<li>${b.i?'<span class="arr">›</span>':''}<button data-i="${b.i}" class="${b.i==sel?'on':''}">${b.i?esc(EL[b.sg.el].n+(b.sg.el=='twizzle'?' '+(b.sg.rot||1):''))+' →':''}<b style="color:${fcol(b.st.foot)}">${code(b.st)}</b>${info(b.i).lean>50?'<span class="st">steep</span>':''}</button></li>`).join('');
+  const jcw=seq.nj=='cw',scw=seq.ns=='cw';
+  $('g-j').innerHTML=Object.entries(EL).filter(([,e])=>e.jump).map(([k,e])=>{
+    const need=e.to.map(c=>mc(c,jcw)),ok=need.includes(code(end));
+    return`<button data-el="${k}"${ok?'':' disabled'}><b>${e.n}</b><span>${ok?'→ '+mc(e.land,jcw):'needs '+need.join('/')}</span></button>`}).join('');
+  $('g-p').innerHTML=Object.keys(SPINP).map(k=>`<button data-spin="${k}"><b>${k=='combo'?'Combination':POS[k]}</b><span>→ ${mc('RBO',scw)}</span></button>`).join('');
+  for(const[id,on]of[['nj-a',!jcw],['nj-c',jcw],['ns-a',!scw],['ns-c',scw]])$(id).setAttribute('aria-pressed',on);
+  $('list').innerHTML=B.map(b=>`<li>${b.i?'<span class="arr">›</span>':''}<button data-i="${b.i}" class="${b.i==sel?'on':''}">${b.i?esc(elName(b.sg))+' →':''}<b style="color:${fcol(b.st.foot)}">${code(b.st)}</b>${b.turn&&b.turn.bad?'<span class="st">wrong edge</span>':''}${info(b.i).lean>50?'<span class="st">steep</span>':''}</button></li>`).join('');
   $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
   const st=seq.start;
   for(const[k,v]of[['sf',st.foot],['sd',st.dir],['se',st.edge]])for(const o of k=='sf'?'LR':k=='sd'?'FB':'OI')$(`${k}-${o}`).setAttribute('aria-pressed',o==v);
@@ -431,9 +538,21 @@ function renderSel(B){
     h+=`<div class="row"><label for="sel-rot">Rotations</label><select id="sel-rot" style="grid-column:span 2">${ROTS.map(r=>`<option${r==(sg.rot||1)?' selected':''}>${r}</option>`).join('')}</select></div>`;
     h+=`<div class="row"><label for="sel-exit">Exit edge</label><select id="sel-exit" style="grid-column:span 2"><option value="auto">Natural exit</option><option value="O"${sg.exit=='O'?' selected':''}>Outside</option><option value="I"${sg.exit=='I'?' selected':''}>Inside</option></select></div>`;
   }
+  const e=EL[sg.el]||{};
+  if(sel>0&&(e.jump||e.spin))h+=`<div class="row"><label>Rotates</label><span class="seg sm" style="grid-column:span 2"><button id="sel-ccw" aria-pressed="${!sg.cw}">↺ Anticlockwise</button><button id="sel-cw" aria-pressed="${!!sg.cw}">↻ Clockwise</button></span></div>`;
+  if(sel>0&&e.jump&&!e.fixed)h+=`<div class="row"><label for="sel-n">Rotations</label><select id="sel-n" style="grid-column:span 2">${[1,2,3,4].map(n=>`<option value="${n}"${n==(sg.n||1)?' selected':''}>${n}${e.s} · ${n+(e.half?.5:0)} rev</option>`).join('')}</select></div>`;
+  if(sel>0&&e.jump){const tu=b.turn;h+=tu.bad?`<p class="warn">Take-off needs ${tu.need.join(' or ')}, but the edge before ends on ${code(tu.prev)}.</p>`:'';h+=`<p class="sub">In the air ${fmt(tu.ta)} s, about ${fmt(spd(sg)*tu.ta)} m. Radius, length and speed below are for the landing edge.</p>`}
+  if(sel>0&&e.spin){
+    const ps=sparts(sg),fl=bk=>mc(bk?'RBO':'LBI',sg.cw)[0];
+    h+=`<div class="grp">Positions · ${fmt(srev(sg)/SPIN_RATE)} s at ${SPIN_RATE} rev/s</div>`+ps.map((q,k)=>`<div class="prow"><select data-part="${k}" data-k="pos" aria-label="Position ${k+1}">${Object.entries(POS).map(([c,n])=>`<option value="${c}"${c==q.pos?' selected':''}>${n}</option>`).join('')}</select><input type="number" data-part="${k}" data-k="rev" min="1" max="30" step="1" value="${q.rev}" aria-label="Revolutions"><select data-part="${k}" data-k="back" aria-label="Foot"><option value="0"${q.back?'':' selected'}>Forward (${fl(0)})</option><option value="1"${q.back?' selected':''}>Back (${fl(1)})</option></select><button data-prm="${k}"${ps.length>1?'':' disabled'} aria-label="Remove position ${k+1}">✕</button></div>`).join('')+
+      `<div class="flex"><button id="sel-padd"${ps.length<4?'':' disabled'}>Add position</button></div><p class="sub">Radius, length and speed below are for the exit edge.</p>`;
+  }
   if(sel>0&&EL[sg.el].cusp)h+=`<div class="row"><label for="sel-ts">Turn size</label><input type="range" id="sel-ts" min="0.2" max="0.6" step="0.05" value="${sg.ts||TS}"><output id="sel-ts-o">${Math.round((sg.ts||TS)*100)} cm</output></div>`;
+  if(isStr(sg))h+=`<div class="row"><label for="sel-len">Length</label><input type="range" id="sel-len" min="1" max="20" step="0.5" value="${sg.len||5}"><output id="sel-len-o">${fmt(sg.len||5)} m</output></div>`;
+  else{
   h+=`<div class="row"><label for="sel-r">Radius</label><input type="range" id="sel-r" min="1" max="15" step="0.5" value="${sg.r}"><output id="sel-r-o">${fmt(sg.r)} m</output></div>`;
   h+=`<div class="row"><label for="sel-a">Length</label><input type="range" id="sel-a" min="10" max="270" step="5" value="${sg.a}"><output id="sel-a-o">${sg.a}°</output></div>`;
+  }
   h+=`<div class="row"><label for="sel-v">Speed m/s</label><input type="range" id="sel-v" min="0.5" max="8" step="0.1" value="${v}"><input type="number" id="sel-v-n" min="0.5" max="8" step="0.1" value="${v}" aria-label="Speed in metres per second"></div>`;
   h+=`<p class="sub" id="sel-info"></p><p class="warn" id="sel-warn"></p>`;
   h+=`<div class="flex"><button id="sel-prev"${sel?'':' disabled'}>‹ Previous</button><button id="sel-next"${sel<B.length-1?'':' disabled'}>Next ›</button>${sel?'<button id="sel-del">Remove this edge</button>':''}</div>`;
@@ -451,19 +570,29 @@ function renderSaved(){
   $('saved').innerHTML=l.length?l.map((s,i)=>`<li><span>${esc(s.name)}</span><button data-load="${i}">Load</button><button data-del="${i}">Delete</button></li>`).join(''):'<li><span class="sub">Nothing saved yet.</span></li>';
 }
 
-const asText=()=>build(seq).map(b=>(b.i?EL[b.sg.el].n+(b.sg.el=='twizzle'?` (${b.sg.rot||1} rot)`:'')+' → ':'')+`${code(b.st)} ${fmt(b.sg.r)} m / ${b.sg.a}° / ${fmt(spd(b.sg))} m/s`).join('\n')+'\n'+totals(null);
+const asText=()=>build(seq).map(b=>(b.i?elName(b.sg,1)+' → ':'')+`${code(b.st)} `+(isStr(b.sg)?`${fmt(b.sg.len||5)} m straight`:`${fmt(b.sg.r)} m / ${b.sg.a}°`)+` / ${fmt(spd(b.sg))} m/s`).join('\n')+'\n'+totals(null);
 
 /* ---------- events ---------- */
 document.querySelector('.panel').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.dataset.el){
     commit();const last=seq.segs[seq.segs.length-1],k=t.dataset.el;
-    const ns={el:k,r:last.r,a:EL[k].coil?60:90,v:spd(last)};if(k=='twizzle')ns.rot=1;if(EL[k].cusp)ns.ts=TS;
+    const ns={el:k,r:last.r||6,a:EL[k].coil?60:90,v:spd(last)};if(k=='twizzle')ns.rot=1;if(EL[k].cusp)ns.ts=TS;
+    if(EL[k].straight)ns.len=5;
+    if(EL[k].jump){ns.cw=seq.nj=='cw';if(!EL[k].fixed)ns.n=1;ns.r=Math.max(ns.r,6)}
     seq.segs.push(ns);sel=seq.segs.length-1;render();return;
   }
+  if(t.dataset.spin){
+    commit();const last=seq.segs[seq.segs.length-1];
+    seq.segs.push({el:'spin',parts:clone(SPINP[t.dataset.spin]),cw:seq.ns=='cw',r:5,a:90,v:Math.min(spd(last),2.5)});sel=seq.segs.length-1;render();return;
+  }
+  if(t.dataset.prm){commit();seq.segs[sel].parts=clone(sparts(seq.segs[sel]));seq.segs[sel].parts.splice(+t.dataset.prm,1);render();return}
   if(t.dataset.load){const s=savedList()[+t.dataset.load];if(s){commit();seq=clone(s.seq);sel=0;ptime=0;render()}return}
   if(t.dataset.del){const l=savedList();l.splice(+t.dataset.del,1);setSaved(l);renderSaved();return}
   const id=t.id;
+  if(/^n[js]-[ac]$/.test(id)){seq[id.slice(0,2)]=id[3]=='c'?'cw':'ccw';render();return}
+  if(id=='sel-ccw'||id=='sel-cw'){commit();seq.segs[sel].cw=id=='sel-cw';render();return}
+  if(id=='sel-padd'){commit();const sg=seq.segs[sel],ps=sg.parts=clone(sparts(sg)),lp=ps[ps.length-1];ps.push({pos:'U',rev:3,back:lp.back});render();return}
   if(id=='sel-prev'){sel--;render()}
   else if(id=='sel-next'){sel++;render()}
   else if(id=='sel-del'){commit();seq.segs.splice(sel,1);sel=Math.max(0,sel-1);render()}
@@ -483,7 +612,7 @@ document.querySelector('.panel').addEventListener('click',e=>{
   }
 });
 
-const LIVE=['sel-r','sel-a','st-h','sel-v','sel-v-n','sel-ts'];
+const LIVE=['sel-r','sel-a','st-h','sel-v','sel-v-n','sel-ts','sel-len'];
 document.querySelector('.panel').addEventListener('input',e=>{
   const id=e.target.id,sg=seq.segs[sel],val=+e.target.value;
   if(!LIVE.includes(id))return;
@@ -493,6 +622,7 @@ document.querySelector('.panel').addEventListener('input',e=>{
   if(id=='sel-a'){sg.a=val;$('sel-a-o').textContent=val+'°'}
   if(id=='sel-v'){sg.v=val;$('sel-v-n').value=val}
   if(id=='sel-v-n'){sg.v=val;$('sel-v').value=val}
+  if(id=='sel-len'){sg.len=val;$('sel-len-o').textContent=fmt(val)+' m'}
   if(id=='sel-ts'){sg.ts=val;$('sel-ts-o').textContent=Math.round(val*100)+' cm'}
   if(id=='st-h'){seq.start.h=val;$('st-h-o').textContent=val+'°'}
   draw();if(id!='st-h')updInfo();store();
@@ -500,7 +630,22 @@ document.querySelector('.panel').addEventListener('input',e=>{
 document.querySelector('.panel').addEventListener('change',e=>{
   const id=e.target.id,sg=seq.segs[sel];
   if(LIVE.includes(id)){editing=false;render();return}
-  if(id=='sel-el'){commit();sg.el=e.target.value;if(sg.el=='twizzle')sg.rot=sg.rot||1;else{delete sg.rot;delete sg.exit}if(EL[sg.el].cusp)sg.ts=sg.ts||TS;render()}
+  if(id=='sel-el'){
+    commit();sg.el=e.target.value;const ne=EL[sg.el];
+    if(sg.el=='twizzle')sg.rot=sg.rot||1;else{delete sg.rot;delete sg.exit}
+    if(ne.cusp)sg.ts=sg.ts||TS;
+    if(ne.straight)sg.len=sg.len||5;
+    if(ne.jump){if(sg.cw==null)sg.cw=seq.nj=='cw';sg.n=sg.n||1}
+    if(ne.spin){if(sg.cw==null)sg.cw=seq.ns=='cw';sg.parts=sparts(sg)}
+    if(!ne.jump&&!ne.spin)delete sg.cw;
+    render();
+  }
+  if(id=='sel-n'){commit();sg.n=+e.target.value;render()}
+  if(e.target.dataset.part!=null){
+    const k=+e.target.dataset.part,f=e.target.dataset.k,v=e.target.value;
+    if(f=='rev'&&!(+v>=1&&+v<=30)){render();return}
+    commit();sg.parts=clone(sparts(sg));sg.parts[k][f]=f=='pos'?v:f=='back'?+v:+v;render();
+  }
   if(id=='sel-rot'){commit();sg.rot=+e.target.value;render()}
   if(id=='sel-exit'){commit();if(e.target.value=='auto')delete sg.exit;else sg.exit=e.target.value;render()}
 });

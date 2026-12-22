@@ -1,0 +1,27 @@
+# Ice Mage
+
+**Try it: https://staafl.github.io/icemage/**
+
+Ice Mage is a figure skating planner. You build a practice sequence one element at a time, and it draws the blade tracing on an overhead rink so you can see where the sequence takes you.
+
+## What it does
+
+- **Turns and steps:** three turns, brackets, rockers, counters, loops, twizzles, mohawks, choctaws, crossovers, chassés, cross rolls, changes of edge and straight lines.
+- **Jumps:** Axel, Lutz, Flip, Loop, Salchow, Toe loop, Waltz jump and Euler, with 1–4 rotations. A jump can only be added from its take-off edge. Each jump can rotate anticlockwise or clockwise.
+- **Spins:** upright, sit, camel and layback, or a combination with changes of position and foot. Each spin can rotate either way, separately from your jumps.
+- **On the ice:** tracings are coloured by foot (left blue, right pink), solid for outside edges and dashed for inside edges. Jumps show a dotted flight path and a dot where the toe pick goes in. Hockey markings and the judges' stand help with orientation.
+- **Shaping:** set each edge's radius, length and speed. Ice Mage shows how far and how long each edge is, and how much lean it needs.
+- **Playback:** play the sequence back with a skater marker that shows which way you face, with total and elapsed time and distance.
+
+## Using it
+
+1. Choose your starting foot, direction and edge under **Start**, and drag the ice to move the start point.
+2. Pick the next element from **Next element**. The new edge appears on the rink.
+3. Click any edge to select it and adjust it in **Selected**.
+4. Press **Play** to watch the sequence. Drag the scrubber to move through it.
+
+Your current sequence and any sequences you save are kept in your browser only. Nothing is sent anywhere. Use **Copy as text** to share a sequence.
+
+## Running it locally
+
+Ice Mage is a single file. Open `index.html` in a browser, or serve the folder with any static web server.
