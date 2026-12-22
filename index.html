@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ice Mage</title>
-<meta name="claude:search" content="Ice Mage is a figure skating planner for building turn and step sequences edge by edge. Pick the next turn or step (three turn, bracket, rocker, counter, loop, twizzle, mohawk, choctaw, crossover, cross roll) and see the tracing drawn on an overhead rink, coloured by foot with solid outside and dashed inside edges, then adjust each edge's radius and length. Like a skating tracing diagram or step sequence designer.">
+<meta name="claude:search" content="Ice Mage is a figure skating planner for building turn and step sequences edge by edge. Pick the next turn or step (three turn, bracket, rocker, counter, loop, twizzle, mohawk, choctaw, crossover, cross roll) and see the blade tracing drawn on an overhead rink, coloured by foot with solid outside and dashed inside edges. Adjust each edge's radius, length and speed, see the lean angle, and play the sequence back with a moving skater marker. Like a skating tracing diagram or step sequence designer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -31,6 +31,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 button:focus-visible,select:focus-visible,input:focus-visible,path:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .seg{display:inline-flex}.seg button{border-radius:0;margin-left:-1.5px}.seg button:first-child{border-radius:10px 0 0 10px;margin:0}.seg button:last-child{border-radius:0 10px 10px 0}
 select,input[type=text],input[type=number]{min-height:44px;font-size:16px;padding:8px 10px;border:1.5px solid var(--ink);border-radius:10px;background:var(--card)}
+input[type=number]{padding:8px 6px;text-align:right}
 input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .rinkwrap{background:var(--card);border-radius:18px;padding:10px;box-shadow:0 1px 0 var(--line)}
 svg#rink{display:block;width:100%;aspect-ratio:2/1;touch-action:none;cursor:grab;user-select:none}
@@ -41,19 +42,26 @@ svg#rink.drag{cursor:grabbing}
 .tr.in{stroke-dasharray:9 6}
 .halo{fill:none;stroke:var(--acc);stroke-opacity:.28;stroke-width:16px;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .hit{fill:none;stroke:transparent;stroke-width:22px;vector-effect:non-scaling-stroke;cursor:pointer}
-.cusp{fill:none;stroke-width:3px;stroke-linejoin:miter;vector-effect:non-scaling-stroke}
-.bar2{stroke:var(--ink);stroke-width:2.5px;vector-effect:non-scaling-stroke}
 .lbl{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:700;paint-order:stroke;stroke:var(--ice);stroke-linejoin:round;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
 .tl{fill:var(--ink)}
+.skring{fill:var(--acc);fill-opacity:.22}
+.blade{stroke:var(--ink);stroke-width:1.5px;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.face{fill:none;stroke:var(--ink);stroke-width:3px;stroke-linecap:round;vector-effect:non-scaling-stroke}
+#sk{pointer-events:none}
+.player{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:10px 0 0}
+.player input[type=range]{flex:1 1 200px;width:auto}
+#play{min-width:84px}
+#clock{font-variant-numeric:tabular-nums;white-space:nowrap}
 .key{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--mut);font-size:14px;margin:10px 2px 0}
 .sw{display:inline-block;width:26px;height:0;border-top:4px solid;vertical-align:middle;margin-right:6px}
-#warn{color:var(--acc);font-weight:600;margin:8px 2px 0;min-height:0}
-#warn:empty{display:none}
+#warn,.warn{color:var(--acc);font-weight:600;margin:8px 2px 0}
+#warn:empty,.warn:empty{display:none}
 ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px}
 #list li{display:flex;align-items:center}
 #list button{min-height:40px;padding:6px 12px;border-width:1.5px;font-size:14px;display:flex;gap:8px;align-items:baseline}
 #list button b{font-family:"Space Grotesk",system-ui,sans-serif}
 #list .arr{color:var(--mut);padding:0 2px}
+#list .st{color:var(--acc);font-weight:600}
 #list button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
 .panel{background:var(--card);border-radius:18px;padding:6px 18px 20px;align-self:start}
 .now{display:flex;gap:14px;align-items:center;padding:14px 0 4px}
@@ -63,9 +71,9 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
 .grid button{display:flex;flex-direction:column;align-items:flex-start;padding:7px 10px;line-height:1.25;text-align:left}
 .grid button span{font:700 15px "Space Grotesk",system-ui,sans-serif;color:var(--mut)}
-.row{display:grid;grid-template-columns:84px minmax(0,1fr) 64px;gap:10px;align-items:center;margin:6px 0}
+.row{display:grid;grid-template-columns:84px minmax(0,1fr) 76px;gap:10px;align-items:center;margin:6px 0}
 .row output{text-align:right;font-variant-numeric:tabular-nums}
-.row label{font-size:15px}
+.row label{font-size:15px;line-height:1.2}
 .sub{color:var(--mut);font-size:14px;margin:2px 0 8px}
 .saved{list-style:none;padding:0;margin:10px 0 0}
 .saved li{display:flex;gap:6px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}
@@ -79,7 +87,7 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
 <body>
 <header class="band">
   <h1>Ice Mage</h1>
-  <p>Add turns and steps one at a time, then shape each edge's curve on the ice.</p>
+  <p>Add turns and steps one at a time, shape each edge on the ice, then play it back.</p>
 </header>
 <main class="band">
   <section>
@@ -90,15 +98,23 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
       <span class="seg"><button id="v-rink" aria-pressed="true">Whole rink</button><button id="v-fit" aria-pressed="false">Zoom to sequence</button></span>
     </div>
     <div class="rinkwrap"><svg id="rink" viewBox="-31 -16 62 32" role="img" aria-label="Overhead rink showing the sequence tracing"></svg></div>
+    <div class="player">
+      <button id="play" aria-pressed="false">Play</button>
+      <button id="rew">Restart</button>
+      <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Position in the sequence">
+      <span id="clock">0.0 / 0.0 s</span>
+      <select id="rate" aria-label="Playback speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+    </div>
     <p id="warn"></p>
     <div class="key">
       <span><i class="sw" style="color:var(--lf)"></i>Left foot</span>
       <span><i class="sw" style="color:var(--rf)"></i>Right foot</span>
       <span>Solid: outside edge · dashed: inside edge</span>
+      <span>Arrow on the skater: way they face</span>
       <span>Click an edge to edit it · drag the ice to move the start</span>
     </div>
     <ol id="list"></ol>
-    <p class="note" id="sample-note">Example sequence loaded: change it or start a new one.</p>
+    <p class="note" id="sample-note">Example sequence loaded: change it or start a new one. Turn points are drawn larger than life so they stay visible.</p>
   </section>
 
   <aside class="panel">
@@ -133,29 +149,30 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
 const D=Math.PI/180, $=id=>document.getElementById(id), svg=$('rink');
 const FLIP={F:'B',B:'F',O:'I',I:'O',L:'R',R:'L'};
 const W={L:'Left',R:'Right',F:'forward',B:'backward',O:'outside',I:'inside'};
+/* f/d/e: flips foot/direction/edge · cusp: 1 points into the entry circle, -1 out of it · rs: body rotates with (1) or against (-1) the entry curve · x: crossed step */
 const EL={
-  three:{n:'Three turn',s:'3',g:'t',d:1,e:1,cusp:1},
-  bracket:{n:'Bracket',s:'Br',g:'t',d:1,e:1,cusp:-1},
-  rocker:{n:'Rocker',s:'Rk',g:'t',d:1,cusp:1},
-  counter:{n:'Counter',s:'Ct',g:'t',d:1,cusp:-1},
+  three:{n:'Three turn',s:'3',g:'t',d:1,e:1,cusp:1,rs:1},
+  bracket:{n:'Bracket',s:'Br',g:'t',d:1,e:1,cusp:-1,rs:-1},
+  rocker:{n:'Rocker',s:'Rk',g:'t',d:1,cusp:1,rs:1},
+  counter:{n:'Counter',s:'Ct',g:'t',d:1,cusp:-1,rs:-1},
   loop:{n:'Loop',s:'Lp',g:'t',coil:1},
   twizzle:{n:'Twizzle',s:'Tw',g:'t',coil:1},
-  mohawk:{n:'Mohawk',s:'Mo',g:'s',f:1,d:1},
-  choctaw:{n:'Choctaw',s:'Ch',g:'s',f:1,d:1,e:1},
-  crossover:{n:'Crossover',s:'X',g:'s',f:1,e:1},
+  mohawk:{n:'Mohawk',s:'Mo',g:'s',f:1,d:1,rs:1},
+  choctaw:{n:'Choctaw',s:'Ch',g:'s',f:1,d:1,e:1,rs:1},
+  crossover:{n:'Crossover',s:'X',g:'s',f:1,e:1,x:1},
   chasse:{n:'Chassé',s:'Chs',g:'s',f:1,e:1},
-  crossroll:{n:'Cross roll',s:'XR',g:'s',f:1},
+  crossroll:{n:'Cross roll',s:'XR',g:'s',f:1,x:1},
   change:{n:'Change of edge',s:'CE',g:'e',e:1}
 };
-const ROTS=[1,1.5,2,2.5,3,3.5,4];
+const ROTS=[1,1.5,2,2.5,3,3.5,4], G=9.81, TS=.35, VDEF=3;
 const SAMPLE={start:{x:-4,y:-11.5,h:0,foot:'L',dir:'F',edge:'O'},segs:[
-  {r:7,a:100},
-  {el:'three',r:7,a:70},
-  {el:'choctaw',r:5,a:80},
-  {el:'rocker',r:4.5,a:110},
-  {el:'mohawk',r:5,a:70},
-  {el:'twizzle',rot:2,r:6,a:60},
-  {el:'bracket',r:5,a:90}
+  {r:7,a:100,v:3.5},
+  {el:'three',r:7,a:70,v:3,ts:TS},
+  {el:'choctaw',r:5,a:80,v:3},
+  {el:'rocker',r:4.5,a:110,v:2.5,ts:TS},
+  {el:'mohawk',r:5,a:70,v:3},
+  {el:'twizzle',rot:2,r:6,a:60,v:3},
+  {el:'bracket',r:5,a:90,v:2.5,ts:TS}
 ]};
 
 const sense=s=>(s.foot=='L'?1:-1)*(s.edge=='O'?1:-1)*(s.dir=='F'?1:-1);
@@ -163,6 +180,8 @@ const code=s=>s.foot+s.dir+s.edge;
 const desc=s=>`${W[s.foot]} ${W[s.dir]} ${W[s.edge]} · curves ${sense(s)>0?'anticlockwise':'clockwise'}`;
 const fmt=n=>(Math.round(n*10)/10).toString();
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const spd=sg=>sg&&sg.v||VDEF;
+const fcol=f=>f=='L'?'var(--lf)':'var(--rf)';
 
 function apply(st,sg){
   const e=EL[sg.el], n={...st};
@@ -176,6 +195,7 @@ function apply(st,sg){
   return n;
 }
 
+/* ---------- geometry: nominal path (positions on the ice) ---------- */
 function build(q){
   let st={foot:q.start.foot,dir:q.start.dir,edge:q.start.edge},x=q.start.x,y=q.start.y,h=q.start.h*D;
   return q.segs.map((sg,i)=>{
@@ -195,15 +215,57 @@ function build(q){
       st=apply(st,sg);
     }
     const s=sense(st),r=sg.r,a=sg.a*D,cx=x-s*r*Math.sin(h),cy=y+s*r*Math.cos(h),vx=x-cx,vy=y-cy;
-    const m=Math.max(10,Math.ceil(sg.a/3)),pts=[];
+    const m=Math.max(16,Math.ceil(sg.a/2)),pts=[];
     for(let k=0;k<=m;k++){const f=s*a*k/m,c=Math.cos(f),sn=Math.sin(f);pts.push([cx+vx*c-vy*sn,cy+vx*sn+vy*c])}
     const hm=h+s*a/2;h+=s*a;x=pts[m][0];y=pts[m][1];
     return {i,sg,st:{...st},s,pts,turn,cx,cy,hm,mid:pts[m>>1]};
   });
 }
 
+/* ---------- polyline helpers ---------- */
+const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k];
+const cumOf=pts=>{const c=[0];for(let k=1;k<pts.length;k++)c.push(c[k-1]+Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]));return c};
+function at(pts,c,d){
+  d=Math.max(0,Math.min(c[c.length-1],d));
+  let k=1;while(k<c.length-1&&c[k]<d)k++;
+  const a=pts[k-1],b=pts[k],sl=c[k]-c[k-1]||1,u=(d-c[k-1])/sl;
+  return{p:[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u],t:[(b[0]-a[0])/sl,(b[1]-a[1])/sl]};
+}
+function cut(pts,c,d0,d1){const o=[at(pts,c,d0).p];for(let k=0;k<pts.length;k++)if(c[k]>d0&&c[k]<d1)o.push(pts[k]);o.push(at(pts,c,d1).p);return o}
+
+/* ---------- timing: speed per edge, eased to the next edge's speed ---------- */
+function timeline(B){
+  let t=0;const P=[],E=[];
+  B.forEach((b,i)=>{
+    const v0=spd(b.sg),v1=B[i+1]?spd(B[i+1].sg):v0,tu=b.turn;
+    if(tu){
+      const e=EL[tu.el];
+      if(tu.pts){
+        const c=cumOf(tu.pts),L=c[c.length-1],tw=tu.el=='twizzle',dur=tw?(b.sg.rot||1)*.35:L/v0;
+        P.push({pts:tu.pts,c,L,i,t0:t,dur,v0:L/dur,v1:L/dur,st:tu.prev,vs:v0,tw:tw?tu.s0*2*Math.PI*(b.sg.rot||1):0});t+=dur;
+      }else if(e.d)E.push({t,from:tu.prev.dir,rs:(e.rs||1)*tu.s0});
+    }
+    const c=cumOf(b.pts),L=c[c.length-1],dur=Math.abs(v1-v0)<1e-6?L/v0:L/(v1-v0)*Math.log(v1/v0);
+    P.push({pts:b.pts,c,L,i,t0:t,dur,v0,v1,st:b.st});t+=dur;
+  });
+  return{P,E,T:t};
+}
+function poseAt(tl,tau){
+  tau=Math.max(0,Math.min(tl.T,tau));
+  const pc=tl.P.find(q=>tau<=q.t0+q.dur)||tl.P[tl.P.length-1];
+  const lt=tau-pc.t0,k=(pc.v1-pc.v0)/(pc.L||1);
+  let s=Math.abs(k)<1e-9?pc.v0*lt:pc.v0/k*(Math.exp(k*lt)-1);
+  const a=at(pc.pts,pc.c,s),hd=Math.atan2(a.t[1],a.t[0]),back=d=>d=='B'?Math.PI:0;
+  let face=hd+back(pc.st.dir);
+  if(pc.tw){const a0=at(pc.pts,pc.c,0);face=Math.atan2(a0.t[1],a0.t[0])+back(pc.st.dir)+pc.tw*(pc.dur?lt/pc.dur:0)}
+  const Wn=.18;
+  for(const ev of tl.E)if(Math.abs(tau-ev.t)<Wn){face=hd+back(ev.from)+ev.rs*Math.PI*(tau-ev.t+Wn)/(2*Wn)}
+  const sp=pc.vs||pc.v0+k*Math.min(s,pc.L);
+  return{p:a.p,hd,face,st:pc.st,i:pc.i,sp};
+}
+
 /* ---------- state ---------- */
-let seq,sel=0,mode='rink',undo=[],redo=[],editing=false;
+let seq,sel=0,mode='rink',undo=[],redo=[],editing=false,TL=null,FS=1,ptime=0,playing=false,lastTs=0;
 const clone=o=>JSON.parse(JSON.stringify(o));
 function commit(){undo.push(JSON.stringify({seq,sel}));if(undo.length>150)undo.shift();redo=[];$('sample-note').hidden=true}
 function store(){try{localStorage.setItem('skate-cur-v1',JSON.stringify(seq))}catch(e){}}
@@ -213,7 +275,6 @@ function setSaved(l){try{localStorage.setItem('skate-saved-v1',JSON.stringify(l)
 /* ---------- drawing ---------- */
 const P=p=>`${p[0].toFixed(3)} ${(-p[1]).toFixed(3)}`;
 const poly=pts=>'M'+pts.map(P).join('L');
-const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k];
 const inRink=([x,y])=>{const ax=Math.abs(x),ay=Math.abs(y);if(ax>30||ay>15)return false;if(ax>21.5&&ay>6.5)return Math.hypot(ax-21.5,ay-6.5)<=8.5;return true};
 
 function viewBox(B){
@@ -226,16 +287,46 @@ function viewBox(B){
   return[cx-w/2,-cy-hh/2,w,hh];
 }
 
+/* How each turn or step is drawn as a blade tracing. Purely visual: turn points are enlarged with the view so they stay readable. */
+function tracings(B,fs){
+  const C=B.map(b=>cumOf(b.pts)),Ls=C.map(c=>c[c.length-1]),trim=B.map(()=>({s:0,e:0})),vis=B.map(()=>null);
+  B.forEach((b,i)=>{
+    const tu=b.turn;if(!tu)return;
+    const e=EL[tu.el],p=[tu.x,tu.y];
+    if(e.cusp){
+      const lim=Math.min(Ls[i-1],Ls[i])*.45,hgt=Math.min(Math.max(b.sg.ts||TS,fs*1.1),lim*1.3),w=Math.min(hgt*.9,lim);
+      const side=e.cusp*tu.s0,n=[tu.N[0]*side,tu.N[1]*side];
+      trim[i-1].e=w;trim[i].s=w;
+      vis[i]={k:'cusp',A:at(B[i-1].pts,C[i-1],Ls[i-1]-w),B:at(b.pts,C[i],w),ap:add(p,n,hgt),n,hgt,w};
+    }else if(e.f){
+      const ov=Math.min(Math.max(.5,fs*1.2),Ls[i]*.4),off=Math.max(.18,fs*.32);
+      const right=tu.prev.dir=='F'?[-tu.N[0],-tu.N[1]]:tu.N;
+      let sd=b.st.foot=='R'?1:-1;if(e.x)sd=-sd;
+      const sv=[right[0]*sd,right[1]*sd],pb=B[i-1],ang=ov*.6/pb.sg.r,tail=[],vx=p[0]-pb.cx,vy=p[1]-pb.cy;
+      for(let k=0;k<=8;k++){const f=pb.s*ang*k/8,c=Math.cos(f),sn=Math.sin(f);tail.push([pb.cx+vx*c-vy*sn,pb.cy+vx*sn+vy*c])}
+      trim[i].s=ov;
+      vis[i]={k:'step',S:add(add(p,sv,off),tu.T,-ov*.25),E:at(b.pts,C[i],ov),T:tu.T,ov,off,sv,tail};
+    }
+  });
+  return{C,Ls,trim,vis};
+}
+
 function draw(){
-  const B=build(seq),vb=viewBox(B),fs=vb[2]/46,col=f=>f=='L'?'var(--lf)':'var(--rf)';
+  const B=build(seq),vb=viewBox(B),fs=vb[2]/46,{C,Ls,trim,vis}=tracings(B,fs);
   svg.setAttribute('viewBox',vb.map(v=>v.toFixed(2)).join(' '));
   let g=`<rect class="ice" x="-30" y="-15" width="60" height="30" rx="8.5"/><line class="mark" x1="0" y1="-15" x2="0" y2="15"/><circle class="mark" r="4.5"/><line class="mark" x1="-8.5" y1="-15" x2="-8.5" y2="15" stroke-dasharray="6 6"/><line class="mark" x1="8.5" y1="-15" x2="8.5" y2="15" stroke-dasharray="6 6"/>`;
-  let top='',out=false;
-  B.forEach(b=>{
-    const c=col(b.st.foot);
+  let top='',hits='',out=false;
+  const cls=st=>`tr${st.edge=='I'?' in':''}`;
+  B.forEach((b,i)=>{
+    const c=fcol(b.st.foot),v=vis[i],nv=vis[i+1];
     if(b.pts.some(p=>!inRink(p))||(b.turn&&b.turn.pts&&b.turn.pts.some(p=>!inRink(p))))out=true;
-    if(b.i==sel)g+=`<path class="halo" d="${poly(b.pts)}"/>`;
-    g+=`<path class="tr${b.st.edge=='I'?' in':''}" stroke="${c}" d="${poly(b.pts)}"/>`;
+    if(i==sel)g+=`<path class="halo" d="${poly(b.pts)}"/>`;
+    // the edge itself, trimmed where a turn tracing takes over
+    const dp=cut(b.pts,C[i],trim[i].s,Ls[i]-trim[i].e);
+    let d='M'+dp.map(P).join('L');
+    if(v&&v.k=='step')d=`M${P(v.S)}C${P(add(v.S,v.T,v.ov*.5))} ${P(add(v.E.p,v.E.t,-v.ov*.45))} ${P(v.E.p)}L`+dp.slice(1).map(P).join('L');
+    if(nv&&nv.k=='step')d+='L'+nv.tail.slice(1).map(P).join('L');
+    g+=`<path class="${cls(b.st)}" stroke="${c}" d="${d}"/>`;
     // travel arrow
     const t=[Math.cos(b.hm),Math.sin(b.hm)],n=[-t[1],t[0]],a=fs*.55,m=b.mid;
     g+=`<path fill="${c}" d="M${P(add(m,t,a))}L${P(add(add(m,t,-a),n,a*.75))}L${P(add(add(m,t,-a),n,-a*.75))}Z"/>`;
@@ -244,43 +335,74 @@ function draw(){
     top+=`<text class="lbl" x="${lp[0].toFixed(2)}" y="${(-lp[1]).toFixed(2)}" font-size="${(fs*1.05).toFixed(2)}" fill="${c}">${code(b.st)}</text>`;
     const tu=b.turn;
     if(tu){
-      const e=EL[tu.el],p=[tu.x,tu.y],pc=col(tu.prev.foot);
+      const e=EL[tu.el],p=[tu.x,tu.y],pc=fcol(tu.prev.foot);
       let lpos;
-      if(e.cusp){
-        const side=e.cusp*tu.s0,nv=[tu.N[0]*side,tu.N[1]*side],w=Math.max(.6,fs*1.05),hgt=Math.max(.65,fs*1.25),ap=add(p,nv,hgt);
-        g+=`<path class="cusp" stroke="${pc}" d="M${P(add(p,tu.T,-w))}Q${P(add(add(p,tu.T,-w*.08),nv,hgt*.18))} ${P(ap)}Q${P(add(add(p,tu.T,w*.08),nv,hgt*.18))} ${P(add(p,tu.T,w))}"/>`;
-        lpos=add(ap,nv,fs*1.1);
+      if(v&&v.k=='cusp'){
+        g+=`<path class="${cls(tu.prev)}" stroke="${pc}" d="M${P(v.A.p)}C${P(add(v.A.p,v.A.t,v.w*.55))} ${P(add(v.ap,v.n,-v.hgt*.45))} ${P(v.ap)}"/>`;
+        g+=`<path class="${cls(b.st)}" stroke="${c}" d="M${P(v.ap)}C${P(add(v.ap,v.n,-v.hgt*.45))} ${P(add(v.B.p,v.B.t,-v.w*.55))} ${P(v.B.p)}"/>`;
+        lpos=add(v.ap,v.n,fs*1.1);
       }else if(e.coil){
-        g+=`<path class="tr${tu.prev.edge=='I'?' in':''}" stroke="${pc}" d="${poly(tu.pts)}"/>`;
-        const mp=tu.pts[tu.pts.length>>1],sd=tu.s0;
-        lpos=add(mp,tu.N,-sd*fs*1.6);
+        g+=`<path class="${cls(tu.prev)}" stroke="${pc}" d="${poly(tu.pts)}"/>`;
+        lpos=add(tu.pts[tu.pts.length>>1],tu.N,-tu.s0*fs*1.6);
+      }else if(v&&v.k=='step'){
+        lpos=add(p,v.sv,v.off+fs*1.3);
       }else{
-        g+=`<line class="bar2" x1="${P(add(p,tu.N,-fs*.7)).split(' ')[0]}" y1="${P(add(p,tu.N,-fs*.7)).split(' ')[1]}" x2="${P(add(p,tu.N,fs*.7)).split(' ')[0]}" y2="${P(add(p,tu.N,fs*.7)).split(' ')[1]}"/>`;
         lpos=add(p,tu.N,-tu.s0*fs*1.4);
       }
       const txt=e.s+(tu.el=='twizzle'?' '+(b.sg.rot||1):'');
       top+=`<text class="lbl tl" x="${lpos[0].toFixed(2)}" y="${(-lpos[1]).toFixed(2)}" font-size="${(fs*.95).toFixed(2)}">${esc(txt)}</text>`;
     }
-    g+=`<path class="hit" data-i="${b.i}" d="${poly(b.pts)}" tabindex="0" role="button" aria-label="Edge ${b.i+1}, ${code(b.st)}"/>`;
+    hits+=`<path class="hit" data-i="${i}" d="${poly(b.pts)}" tabindex="0" role="button" aria-label="Edge ${i+1}, ${code(b.st)}"/>`;
   });
   const s0=[seq.start.x,seq.start.y];
-  g+=`<circle cx="${s0[0]}" cy="${-s0[1]}" r="${(fs*.45).toFixed(2)}" fill="var(--ink)"/>`;
+  g+=`<circle cx="${s0[0]}" cy="${-s0[1]}" r="${(fs*.4).toFixed(2)}" fill="var(--ink)"/>`;
   top+=`<text class="lbl tl" x="${s0[0]}" y="${(-s0[1]-fs*1.1).toFixed(2)}" font-size="${(fs*.85).toFixed(2)}">Start</text>`;
-  svg.innerHTML=g+`<g style="stroke-width:${(fs*.22).toFixed(2)}">${top}</g>`;
+  svg.innerHTML=g+hits+`<g style="stroke-width:${(fs*.22).toFixed(2)}">${top}</g><g id="sk"></g>`;
   $('warn').textContent=out?'Part of the sequence leaves the rink: drag the ice to move the start, or shorten some edges.':'';
+  TL=timeline(B);FS=fs;if(ptime>TL.T)ptime=TL.T;
+  drawSkater();
   return B;
 }
 
+/* ---------- player ---------- */
+function drawSkater(){
+  const g=svg.querySelector('#sk');if(!g||!TL)return null;
+  const q=poseAt(TL,ptime),bl=Math.max(.3,FS*.8),bw=bl*.3,t=[Math.cos(q.hd),Math.sin(q.hd)],n=[-t[1],t[0]],f=[Math.cos(q.face),Math.sin(q.face)];
+  const p=q.p,tip=add(p,f,FS*2.3),hl=FS*.6,fn=[-f[1],f[0]];
+  g.innerHTML=`<circle class="skring" cx="${p[0].toFixed(3)}" cy="${(-p[1]).toFixed(3)}" r="${(FS*1.4).toFixed(2)}"/>`+
+    `<path class="face" d="M${P(p)}L${P(tip)}M${P(add(add(tip,f,-hl),fn,hl*.7))}L${P(tip)}L${P(add(add(tip,f,-hl),fn,-hl*.7))}"/>`+
+    `<path class="blade" fill="${fcol(q.st.foot)}" d="M${P(add(add(p,t,bl),n,bw*.3))}Q${P(add(p,t,bl*1.25))} ${P(add(add(p,t,bl),n,-bw*.3))}L${P(add(add(p,t,-bl),n,-bw*.5))}L${P(add(add(p,t,-bl),n,bw*.5))}Z"/>`;
+  if(document.activeElement!==$('scrub'))$('scrub').value=TL.T?Math.round(ptime/TL.T*1000):0;
+  $('clock').textContent=`${ptime.toFixed(1)} / ${TL.T.toFixed(1)} s · ${fmt(q.sp)} m/s`;
+  return q;
+}
+function follow(){const q=drawSkater();if(q&&q.i!==sel){sel=q.i;render()}}
+function setPlay(on){
+  playing=on;$('play').textContent=on?'Pause':'Play';$('play').setAttribute('aria-pressed',on);
+  if(on){if(ptime>=TL.T-1e-6)ptime=0;lastTs=performance.now();requestAnimationFrame(frame)}
+}
+function frame(ts){
+  if(!playing)return;
+  ptime+=Math.max(0,ts-lastTs)/1000*(+$('rate').value);lastTs=ts;
+  if(ptime>=TL.T){ptime=TL.T;setPlay(false)}
+  follow();
+  if(playing)requestAnimationFrame(frame);
+}
+
 /* ---------- panel ---------- */
+function info(i){
+  const sg=seq.segs[i],v0=spd(sg),v1=seq.segs[i+1]?spd(seq.segs[i+1]):v0,vm=Math.max(v0,v1);
+  return{len:sg.r*sg.a*D,dur:TL?TL.P.filter(q=>q.i==i).reduce((s,q)=>s+q.dur,0):0,lean:Math.atan(vm*vm/(G*sg.r))/D};
+}
 function render(){
   const B=draw(),end=B[B.length-1].st;
   if(sel>=B.length)sel=B.length-1;
   $('now-code').textContent=code(end);
-  $('now-code').style.color=end.foot=='L'?'var(--lf)':'var(--rf)';
+  $('now-code').style.color=fcol(end.foot);
   $('now-desc').textContent=desc(end);
   for(const gr of['t','s','e'])
     $('g-'+gr).innerHTML=Object.entries(EL).filter(([,e])=>e.g==gr).map(([k,e])=>`<button data-el="${k}"><b>${e.n}</b><span>→ ${code(apply(end,{el:k,rot:k=='twizzle'?1:0}))}</span></button>`).join('');
-  $('list').innerHTML=B.map(b=>`<li>${b.i?'<span class="arr">›</span>':''}<button data-i="${b.i}" class="${b.i==sel?'on':''}">${b.i?esc(EL[b.sg.el].n+(b.sg.el=='twizzle'?' '+(b.sg.rot||1):''))+' →':''}<b style="color:${b.st.foot=='L'?'var(--lf)':'var(--rf)'}">${code(b.st)}</b></button></li>`).join('');
+  $('list').innerHTML=B.map(b=>`<li>${b.i?'<span class="arr">›</span>':''}<button data-i="${b.i}" class="${b.i==sel?'on':''}">${b.i?esc(EL[b.sg.el].n+(b.sg.el=='twizzle'?' '+(b.sg.rot||1):''))+' →':''}<b style="color:${fcol(b.st.foot)}">${code(b.st)}</b>${info(b.i).lean>50?'<span class="st">steep</span>':''}</button></li>`).join('');
   $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
   const st=seq.start;
   for(const[k,v]of[['sf',st.foot],['sd',st.dir],['se',st.edge]])for(const o of k=='sf'?'LR':k=='sd'?'FB':'OI')$(`${k}-${o}`).setAttribute('aria-pressed',o==v);
@@ -291,20 +413,28 @@ function render(){
 }
 
 function renderSel(B){
-  const b=B[sel],sg=b.sg;
+  const b=B[sel],sg=b.sg,v=spd(sg);
   $('sel-title').textContent=`Selected: edge ${sel+1} of ${B.length}`;
   const elOpts=Object.entries(EL).map(([k,e])=>`<option value="${k}"${k==sg.el?' selected':''}>${e.n}</option>`).join('');
-  let h=`<p class="sub"><b style="color:${b.st.foot=='L'?'var(--lf)':'var(--rf)'}">${code(b.st)}</b> · ${desc(b.st)}</p>`;
+  let h=`<p class="sub"><b style="color:${fcol(b.st.foot)}">${code(b.st)}</b> · ${desc(b.st)}</p>`;
   if(sel>0)h+=`<div class="row"><label for="sel-el">Entered by</label><select id="sel-el" style="grid-column:span 2">${elOpts}</select></div>`;
   if(sg.el=='twizzle'){
     h+=`<div class="row"><label for="sel-rot">Rotations</label><select id="sel-rot" style="grid-column:span 2">${ROTS.map(r=>`<option${r==(sg.rot||1)?' selected':''}>${r}</option>`).join('')}</select></div>`;
     h+=`<div class="row"><label for="sel-exit">Exit edge</label><select id="sel-exit" style="grid-column:span 2"><option value="auto">Natural exit</option><option value="O"${sg.exit=='O'?' selected':''}>Outside</option><option value="I"${sg.exit=='I'?' selected':''}>Inside</option></select></div>`;
   }
+  if(sel>0&&EL[sg.el].cusp)h+=`<div class="row"><label for="sel-ts">Turn size</label><input type="range" id="sel-ts" min="0.2" max="0.6" step="0.05" value="${sg.ts||TS}"><output id="sel-ts-o">${Math.round((sg.ts||TS)*100)} cm</output></div>`;
   h+=`<div class="row"><label for="sel-r">Radius</label><input type="range" id="sel-r" min="1" max="15" step="0.5" value="${sg.r}"><output id="sel-r-o">${fmt(sg.r)} m</output></div>`;
   h+=`<div class="row"><label for="sel-a">Length</label><input type="range" id="sel-a" min="10" max="270" step="5" value="${sg.a}"><output id="sel-a-o">${sg.a}°</output></div>`;
-  h+=`<p class="sub" id="sel-len">≈ ${fmt(sg.r*sg.a*D)} m along the ice</p>`;
+  h+=`<div class="row"><label for="sel-v">Speed m/s</label><input type="range" id="sel-v" min="0.5" max="8" step="0.1" value="${v}"><input type="number" id="sel-v-n" min="0.5" max="8" step="0.1" value="${v}" aria-label="Speed in metres per second"></div>`;
+  h+=`<p class="sub" id="sel-info"></p><p class="warn" id="sel-warn"></p>`;
   h+=`<div class="flex"><button id="sel-prev"${sel?'':' disabled'}>‹ Previous</button><button id="sel-next"${sel<B.length-1?'':' disabled'}>Next ›</button>${sel?'<button id="sel-del">Remove this edge</button>':''}</div>`;
   $('sel').innerHTML=h;
+  updInfo();
+}
+function updInfo(){
+  const f=info(sel);
+  $('sel-info').textContent=`≈ ${fmt(f.len)} m along the ice · ${fmt(f.dur)} s · lean up to ${Math.round(f.lean)}°`;
+  $('sel-warn').textContent=f.lean>50?'More than 50° of lean is very hard to hold: slow down or widen the curve.':'';
 }
 
 function renderSaved(){
@@ -312,17 +442,17 @@ function renderSaved(){
   $('saved').innerHTML=l.length?l.map((s,i)=>`<li><span>${esc(s.name)}</span><button data-load="${i}">Load</button><button data-del="${i}">Delete</button></li>`).join(''):'<li><span class="sub">Nothing saved yet.</span></li>';
 }
 
-const asText=()=>build(seq).map(b=>(b.i?EL[b.sg.el].n+(b.sg.el=='twizzle'?` (${b.sg.rot||1} rot)`:'')+' → ':'')+`${code(b.st)} ${fmt(b.sg.r)} m / ${b.sg.a}°`).join('\n');
+const asText=()=>build(seq).map(b=>(b.i?EL[b.sg.el].n+(b.sg.el=='twizzle'?` (${b.sg.rot||1} rot)`:'')+' → ':'')+`${code(b.st)} ${fmt(b.sg.r)} m / ${b.sg.a}° / ${fmt(spd(b.sg))} m/s`).join('\n');
 
 /* ---------- events ---------- */
 document.querySelector('.panel').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.dataset.el){
     commit();const last=seq.segs[seq.segs.length-1],k=t.dataset.el;
-    const ns={el:k,r:last.r,a:EL[k].coil?60:90};if(k=='twizzle')ns.rot=1;
+    const ns={el:k,r:last.r,a:EL[k].coil?60:90,v:spd(last)};if(k=='twizzle')ns.rot=1;if(EL[k].cusp)ns.ts=TS;
     seq.segs.push(ns);sel=seq.segs.length-1;render();return;
   }
-  if(t.dataset.load){const s=savedList()[+t.dataset.load];if(s){commit();seq=clone(s.seq);sel=0;render()}return}
+  if(t.dataset.load){const s=savedList()[+t.dataset.load];if(s){commit();seq=clone(s.seq);sel=0;ptime=0;render()}return}
   if(t.dataset.del){const l=savedList();l.splice(+t.dataset.del,1);setSaved(l);renderSaved();return}
   const id=t.id;
   if(id=='sel-prev'){sel--;render()}
@@ -334,7 +464,7 @@ document.querySelector('.panel').addEventListener('click',e=>{
     B.forEach(b=>[...b.pts,...(b.turn&&b.turn.pts||[])].forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}));
     seq.start.x-=(x0+x1)/2;seq.start.y-=(y0+y1)/2;render();
   }
-  else if(id=='new'){commit();seq={start:{x:-12,y:-6,h:0,foot:'R',dir:'F',edge:'O'},segs:[{r:6,a:90}]};sel=0;render()}
+  else if(id=='new'){commit();seq={start:{x:-12,y:-6,h:0,foot:'R',dir:'F',edge:'O'},segs:[{r:6,a:90,v:VDEF}]};sel=0;ptime=0;render()}
   else if(id=='save'){
     const nm=$('save-name').value.trim()||`Sequence ${savedList().length+1}`,l=savedList(),ix=l.findIndex(s=>s.name==nm);
     const item={name:nm,seq:clone(seq)};if(ix>=0)l[ix]=item;else l.push(item);setSaved(l);$('save-name').value='';renderSaved();
@@ -344,24 +474,31 @@ document.querySelector('.panel').addEventListener('click',e=>{
   }
 });
 
+const LIVE=['sel-r','sel-a','st-h','sel-v','sel-v-n','sel-ts'];
 document.querySelector('.panel').addEventListener('input',e=>{
-  const id=e.target.id,sg=seq.segs[sel];
-  if(id=='sel-r'||id=='sel-a'||id=='st-h'){
-    if(!editing){commit();editing=true}
-    if(id=='sel-r'){sg.r=+e.target.value;$('sel-r-o').textContent=fmt(sg.r)+' m'}
-    if(id=='sel-a'){sg.a=+e.target.value;$('sel-a-o').textContent=sg.a+'°'}
-    if(id=='st-h'){seq.start.h=+e.target.value;$('st-h-o').textContent=seq.start.h+'°'}
-    if(id!='st-h')$('sel-len').textContent=`≈ ${fmt(sg.r*sg.a*D)} m along the ice`;
-    draw();store();
-  }
+  const id=e.target.id,sg=seq.segs[sel],val=+e.target.value;
+  if(!LIVE.includes(id))return;
+  if(id=='sel-v-n'&&!(val>=.5&&val<=8))return;
+  if(!editing){commit();editing=true}
+  if(id=='sel-r'){sg.r=val;$('sel-r-o').textContent=fmt(val)+' m'}
+  if(id=='sel-a'){sg.a=val;$('sel-a-o').textContent=val+'°'}
+  if(id=='sel-v'){sg.v=val;$('sel-v-n').value=val}
+  if(id=='sel-v-n'){sg.v=val;$('sel-v').value=val}
+  if(id=='sel-ts'){sg.ts=val;$('sel-ts-o').textContent=Math.round(val*100)+' cm'}
+  if(id=='st-h'){seq.start.h=val;$('st-h-o').textContent=val+'°'}
+  draw();if(id!='st-h')updInfo();store();
 });
 document.querySelector('.panel').addEventListener('change',e=>{
   const id=e.target.id,sg=seq.segs[sel];
-  if(id=='sel-r'||id=='sel-a'||id=='st-h'){editing=false;render();return}
-  if(id=='sel-el'){commit();sg.el=e.target.value;if(sg.el=='twizzle')sg.rot=sg.rot||1;else{delete sg.rot;delete sg.exit}render()}
+  if(LIVE.includes(id)){editing=false;render();return}
+  if(id=='sel-el'){commit();sg.el=e.target.value;if(sg.el=='twizzle')sg.rot=sg.rot||1;else{delete sg.rot;delete sg.exit}if(EL[sg.el].cusp)sg.ts=sg.ts||TS;render()}
   if(id=='sel-rot'){commit();sg.rot=+e.target.value;render()}
   if(id=='sel-exit'){commit();if(e.target.value=='auto')delete sg.exit;else sg.exit=e.target.value;render()}
 });
+
+$('play').onclick=()=>setPlay(!playing);
+$('rew').onclick=()=>{setPlay(false);ptime=0;follow()};
+$('scrub').addEventListener('input',e=>{setPlay(false);ptime=(+e.target.value)/1000*TL.T;follow()});
 
 $('list').addEventListener('click',e=>{const t=e.target.closest('button');if(t){sel=+t.dataset.i;render()}});
 function doUndo(){if(!undo.length)return;redo.push(JSON.stringify({seq,sel}));({seq,sel}=JSON.parse(undo.pop()));render()}
@@ -395,10 +532,11 @@ function start(d){
   seq=d&&d.seq||stored||clone(SAMPLE);
   if(d&&d.seq||stored)$('sample-note').hidden=true;
   sel=d&&typeof d.sel=='number'?d.sel:seq.segs.length-1;
+  ptime=d&&typeof d.ptime=='number'?d.ptime:0;
   if(d&&d.mode=='fit')$('v-fit').click();
   render();
 }
-window.claude?.hot?.snapshot?.(()=>({seq,sel,mode}));
+window.claude?.hot?.snapshot?.(()=>({seq,sel,mode,ptime}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
