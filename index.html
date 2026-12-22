@@ -52,6 +52,7 @@ svg#rink.drag{cursor:grabbing}
 .player input[type=range]{flex:1 1 200px;width:auto}
 #play{min-width:84px}
 #clock{font-variant-numeric:tabular-nums;white-space:nowrap}
+#totals{margin:14px 2px 0;font-weight:600;font-variant-numeric:tabular-nums}
 .key{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--mut);font-size:14px;margin:10px 2px 0}
 .sw{display:inline-block;width:26px;height:0;border-top:4px solid;vertical-align:middle;margin-right:6px}
 #warn,.warn{color:var(--acc);font-weight:600;margin:8px 2px 0}
@@ -113,6 +114,7 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
       <span>Arrow on the skater: way they face</span>
       <span>Click an edge to edit it · drag the ice to move the start</span>
     </div>
+    <p id="totals" aria-live="off"></p>
     <ol id="list"></ol>
     <p class="note" id="sample-note">Example sequence loaded: change it or start a new one. Turn points are drawn larger than life so they stay visible.</p>
   </section>
@@ -235,20 +237,20 @@ function cut(pts,c,d0,d1){const o=[at(pts,c,d0).p];for(let k=0;k<pts.length;k++)
 
 /* ---------- timing: speed per edge, eased to the next edge's speed ---------- */
 function timeline(B){
-  let t=0;const P=[],E=[];
+  let t=0,d=0;const P=[],E=[];
   B.forEach((b,i)=>{
     const v0=spd(b.sg),v1=B[i+1]?spd(B[i+1].sg):v0,tu=b.turn;
     if(tu){
       const e=EL[tu.el];
       if(tu.pts){
         const c=cumOf(tu.pts),L=c[c.length-1],tw=tu.el=='twizzle',dur=tw?(b.sg.rot||1)*.35:L/v0;
-        P.push({pts:tu.pts,c,L,i,t0:t,dur,v0:L/dur,v1:L/dur,st:tu.prev,vs:v0,tw:tw?tu.s0*2*Math.PI*(b.sg.rot||1):0});t+=dur;
+        P.push({pts:tu.pts,c,L,d0:d,i,t0:t,dur,v0:L/dur,v1:L/dur,st:tu.prev,vs:v0,tw:tw?tu.s0*2*Math.PI*(b.sg.rot||1):0});t+=dur;d+=L;
       }else if(e.d)E.push({t,from:tu.prev.dir,rs:(e.rs||1)*tu.s0});
     }
     const c=cumOf(b.pts),L=c[c.length-1],dur=Math.abs(v1-v0)<1e-6?L/v0:L/(v1-v0)*Math.log(v1/v0);
-    P.push({pts:b.pts,c,L,i,t0:t,dur,v0,v1,st:b.st});t+=dur;
+    P.push({pts:b.pts,c,L,d0:d,i,t0:t,dur,v0,v1,st:b.st});t+=dur;d+=L;
   });
-  return{P,E,T:t};
+  return{P,E,T:t,D:d};
 }
 function poseAt(tl,tau){
   tau=Math.max(0,Math.min(tl.T,tau));
@@ -261,7 +263,7 @@ function poseAt(tl,tau){
   const Wn=.18;
   for(const ev of tl.E)if(Math.abs(tau-ev.t)<Wn){face=hd+back(ev.from)+ev.rs*Math.PI*(tau-ev.t+Wn)/(2*Wn)}
   const sp=pc.vs||pc.v0+k*Math.min(s,pc.L);
-  return{p:a.p,hd,face,st:pc.st,i:pc.i,sp};
+  return{p:a.p,hd,face,st:pc.st,i:pc.i,sp,dist:pc.d0+Math.max(0,Math.min(s,pc.L))};
 }
 
 /* ---------- state ---------- */
@@ -374,6 +376,7 @@ function drawSkater(){
     `<path class="blade" fill="${fcol(q.st.foot)}" d="M${P(add(add(p,t,bl),n,bw*.3))}Q${P(add(p,t,bl*1.25))} ${P(add(add(p,t,bl),n,-bw*.3))}L${P(add(add(p,t,-bl),n,-bw*.5))}L${P(add(add(p,t,-bl),n,bw*.5))}Z"/>`;
   if(document.activeElement!==$('scrub'))$('scrub').value=TL.T?Math.round(ptime/TL.T*1000):0;
   $('clock').textContent=`${ptime.toFixed(1)} / ${TL.T.toFixed(1)} s · ${fmt(q.sp)} m/s`;
+  $('totals').textContent=totals(ptime>1e-6?q:null);
   return q;
 }
 function follow(){const q=drawSkater();if(q&&q.i!==sel){sel=q.i;render()}}
@@ -387,6 +390,12 @@ function frame(ts){
   if(ptime>=TL.T){ptime=TL.T;setPlay(false)}
   follow();
   if(playing)requestAnimationFrame(frame);
+}
+
+/* ---------- totals: whole sequence, plus progress while playing or scrubbing ---------- */
+function totals(q){
+  const n=seq.segs.length,e=`${n} edge${n==1?'':'s'}`,T=TL.T.toFixed(1),D=TL.D.toFixed(1);
+  return q?`${e} · ${ptime.toFixed(1)} / ${T} s · ${Math.min(q.dist,TL.D).toFixed(1)} / ${D} m`:`${e} · ${T} s · ${D} m`;
 }
 
 /* ---------- panel ---------- */
@@ -442,7 +451,7 @@ function renderSaved(){
   $('saved').innerHTML=l.length?l.map((s,i)=>`<li><span>${esc(s.name)}</span><button data-load="${i}">Load</button><button data-del="${i}">Delete</button></li>`).join(''):'<li><span class="sub">Nothing saved yet.</span></li>';
 }
 
-const asText=()=>build(seq).map(b=>(b.i?EL[b.sg.el].n+(b.sg.el=='twizzle'?` (${b.sg.rot||1} rot)`:'')+' → ':'')+`${code(b.st)} ${fmt(b.sg.r)} m / ${b.sg.a}° / ${fmt(spd(b.sg))} m/s`).join('\n');
+const asText=()=>build(seq).map(b=>(b.i?EL[b.sg.el].n+(b.sg.el=='twizzle'?` (${b.sg.rot||1} rot)`:'')+' → ':'')+`${code(b.st)} ${fmt(b.sg.r)} m / ${b.sg.a}° / ${fmt(spd(b.sg))} m/s`).join('\n')+'\n'+totals(null);
 
 /* ---------- events ---------- */
 document.querySelector('.panel').addEventListener('click',e=>{
