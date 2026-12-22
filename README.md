@@ -9,13 +9,13 @@ Ice Mage is a figure skating planner. You build a practice sequence one element 
 - **Turns and steps:** three turns, brackets, rockers, counters, loops, twizzles, mohawks, choctaws, crossovers, chassés, cross rolls, changes of edge and straight lines.
 - **Jumps:** Axel, Lutz, Flip, Loop, Salchow, Toe loop, Waltz jump and Euler, with 1–4 rotations. A jump can only be added from its take-off edge. Each jump can rotate anticlockwise or clockwise.
 - **Spins:** upright, sit, camel and layback, or a combination with changes of position and foot. Each spin can rotate either way, separately from your jumps.
-- **On the ice:** tracings are coloured by foot (left blue, right pink), solid for outside edges and dashed for inside edges. Jumps show a dotted flight path and a dot where the toe pick goes in. Hockey markings and the judges' stand help with orientation.
+- **On the ice:** tracings are coloured by foot (left blue, right pink). Each edge's arrow shows the way you travel: hollow on an outside edge, filled on an inside edge. Foot, arrow and the way the curve turns tell you the edge, so edge labels (LFO, RBI…) and dashed inside edges are off by default; switch them on with **Edge labels** and **Dashes**. Jumps show a dotted flight path and a dot where the toe pick goes in. Hockey markings and the judges' stand help with orientation.
 - **Shaping:** set each edge's radius, length and speed. Ice Mage shows how far and how long each edge is, and how much lean it needs.
 - **Playback:** play the sequence back with a skater marker that shows which way you face, with total and elapsed time and distance.
 - **Music:** drop an audio file on the rink and set where in the track the sequence starts. The music plays, pauses, seeks and changes speed with the preview.
 - **Sharing:** **Share** copies a link that opens your sequence for anyone. **Clear** removes everything after the start edge.
 - **Notes:** add a note to any element, plus a title and notes for the whole programme. Notes are saved, shared and copied with the sequence.
-- **Printing:** **Print** gives a one-sheet layout (A4 portrait) with the whole rink, numbered edges and a table of every element with its timing, music time and notes. Choose *Save as PDF* in the print dialog for a file.
+- **Printing:** **Print** gives a one-sheet layout (A4 portrait) with the whole rink, edges numbered #1, #2… and a table of every element with its timing, music time and notes. Choose *Save as PDF* in the print dialog for a file.
 - **Examples:** the **Examples** menu loads ready-made routines: a three-turn drill, a crossover circle with a mohawk, first jumps, a step sequence and a short programme outline. Undo brings your own sequence back.
 
 ## Using it

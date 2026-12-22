@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ice Mage</title>
-<meta name="claude:search" content="Ice Mage is a figure skating choreography planner for building turn, step, jump and spin sequences edge by edge, with notes, printing and example routines. Pick the next turn, step, jump or spin (three turn, bracket, rocker, counter, loop, twizzle, mohawk, choctaw, crossover, cross roll, straight line, Axel, Lutz, Flip, Loop, Salchow, Toe loop, Euler, upright, sit, camel and layback spins, either rotation direction) and see the blade tracing drawn on an overhead rink, coloured by foot with solid outside and dashed inside edges. Adjust each edge's radius, length and speed, see the lean angle, and play the sequence back with a moving skater marker. Like a skating tracing diagram or step sequence designer.">
+<meta name="claude:search" content="Ice Mage is a figure skating choreography planner for building turn, step, jump and spin sequences edge by edge, with notes, printing and example routines. Pick the next turn, step, jump or spin (three turn, bracket, rocker, counter, loop, twizzle, mohawk, choctaw, crossover, cross roll, straight line, Axel, Lutz, Flip, Loop, Salchow, Toe loop, Euler, upright, sit, camel and layback spins, either rotation direction) and see the blade tracing drawn on an overhead rink, coloured by foot, with hollow arrows on outside edges and filled arrows on inside edges. Adjust each edge's radius, length and speed, see the lean angle, and play the sequence back with a moving skater marker. Like a skating tracing diagram or step sequence designer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -39,7 +39,8 @@ svg#rink.drag{cursor:grabbing}
 .ice{fill:var(--ice);stroke:var(--ink);stroke-width:3px;vector-effect:non-scaling-stroke}
 .mark{fill:none;stroke:var(--line);stroke-width:1.5px;vector-effect:non-scaling-stroke}
 .tr{fill:none;stroke-width:3.5px;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-.tr.in{stroke-dasharray:9 6}
+.dash .tr.in{stroke-dasharray:9 6}
+.arw{stroke-width:1.5px;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .air{fill:none;stroke:var(--ink);stroke-width:2.5px;stroke-dasharray:1 6;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .dot{fill:var(--line)}
 .judges{fill:var(--ink)}
@@ -143,6 +144,7 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
       <button id="print" title="Print the rink and element list, or save as PDF">Print</button>
       <select id="ex" aria-label="Load an example routine"></select>
       <span class="sp"></span>
+      <span class="seg"><button id="o-lbl" aria-pressed="false" title="Show the edge codes (LFO, RBI…) on the rink">Edge labels</button><button id="o-dash" aria-pressed="false" title="Draw inside edges dashed">Dashes</button></span>
       <span class="seg"><button id="v-rink" aria-pressed="true">Whole rink</button><button id="v-fit" aria-pressed="false">Zoom to sequence</button></span>
     </div>
     <div id="share-box" hidden><input type="text" id="share-url" readonly aria-label="Link to this sequence"><button id="share-copy">Copy link</button><span class="sub" id="share-msg" role="status"></span></div>
@@ -169,7 +171,7 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
     <div class="key">
       <span><i class="sw" style="color:var(--lf)"></i>Left foot</span>
       <span><i class="sw" style="color:var(--rf)"></i>Right foot</span>
-      <span>Solid: outside edge · dashed: inside edge</span>
+      <span id="key-edge"></span>
       <span>Dotted: in the air · dot at take-off: toe pick · ↻ clockwise</span>
       <span>Arrow on the skater: way they face</span>
       <span>Click an edge to edit it · drag the ice to move the start</span>
@@ -472,6 +474,7 @@ function poseAt(tl,tau){
 }
 
 /* ---------- state ---------- */
+let OPT={labels:false,dashes:false};try{Object.assign(OPT,JSON.parse(localStorage.getItem('skate-view-v1')||'{}'))}catch(e){}
 let seq,sel=0,mode='rink',undo=[],redo=[],editing=false,txtEd=false,PRN=0,TL=null,FS=1,ptime=0,playing=false,lastTs=0;
 const clone=o=>JSON.parse(JSON.stringify(o));
 function commit(){undo.push(JSON.stringify({seq,sel}));if(undo.length>150)undo.shift();redo=[];$('sample-note').hidden=true}
@@ -541,10 +544,11 @@ function draw(){
     g+=`<path class="${cls(b.st)}" stroke="${c}" d="${d}"/>`;
     // travel arrow
     const t=[Math.cos(b.hm),Math.sin(b.hm)],n=[-t[1],t[0]],a=fs*.55,m=b.mid;
-    g+=`<path fill="${c}" d="M${P(add(m,t,a))}L${P(add(add(m,t,-a),n,a*.75))}L${P(add(add(m,t,-a),n,-a*.75))}Z"/>`;
+    g+=`<path class="arw" stroke="${c}" fill="${b.st.edge=='I'?c:'var(--ice)'}" d="M${P(add(m,t,a))}L${P(add(add(m,t,-a),n,a*.75))}L${P(add(add(m,t,-a),n,-a*.75))}Z"/>`;
     // edge label, outside the curve
     const ox=m[0]-b.cx,oy=m[1]-b.cy,ol=Math.hypot(ox,oy)||1,lp=[m[0]+ox/ol*fs*1.5,m[1]+oy/ol*fs*1.5];
-    top+=`<text class="lbl" x="${lp[0].toFixed(2)}" y="${(-lp[1]).toFixed(2)}" font-size="${(fs*1.05).toFixed(2)}" fill="${c}">${PRN?(i+1)+'·':''}${code(b.st)}</text>`;
+    const et=OPT.labels?(PRN?'#'+(i+1)+' ':'')+code(b.st):PRN?'#'+(i+1):'';
+    if(et)top+=`<text class="lbl" x="${lp[0].toFixed(2)}" y="${(-lp[1]).toFixed(2)}" font-size="${(fs*1.05).toFixed(2)}" fill="${c}">${et}</text>`;
     const tu=b.turn;
     if(tu){
       const e=EL[tu.el],p=[tu.x,tu.y],pc=fcol(tu.prev.foot);
@@ -586,6 +590,7 @@ function draw(){
   const s0=[seq.start.x,seq.start.y];
   g+=`<circle cx="${s0[0]}" cy="${-s0[1]}" r="${(fs*.4).toFixed(2)}" fill="var(--ink)"/>`;
   top+=`<text class="lbl tl" x="${s0[0]}" y="${(-s0[1]-fs*1.1).toFixed(2)}" font-size="${(fs*.85).toFixed(2)}">Start</text>`;
+  svg.classList.toggle('dash',OPT.dashes);
   svg.innerHTML=g+hits+`<g style="stroke-width:${(fs*.22).toFixed(2)}">${top}</g><g id="sk"></g>`;
   $('warn').textContent=out?'Part of the sequence leaves the rink: drag the ice to move the start, or shorten some edges.':'';
   TL=timeline(B);FS=fs;if(ptime>TL.T)ptime=TL.T;
@@ -785,7 +790,7 @@ function buildPrint(){
   const day=new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});
   $('printout').innerHTML=`<h1>${esc(seq.title||'Untitled programme')}</h1><p class="meta">Ice Mage · ${day} · ${totals(null)}${mu?` · music: ${esc(mu.name)} from ${mmss(mstart())}`:''}</p>`+
     (seq.notes?`<p class="pn">${esc(seq.notes)}</p>`:'')+
-    `<svg viewBox="-34 -18 68 34" xmlns="http://www.w3.org/2000/svg">${art}</svg>`+
+    `<svg viewBox="-34 -18 68 34" xmlns="http://www.w3.org/2000/svg"${OPT.dashes?' class="dash"':''}>${art}</svg>`+
     `<table><thead><tr><th>#</th><th>Element</th><th>Edge</th><th>Shape</th><th>Speed</th><th>Starts</th>${mu?'<th>Music</th>':''}<th>Notes</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
@@ -924,6 +929,12 @@ addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'){e.preventDefault();e.shiftKey?doRedo():doUndo()}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='y'){e.preventDefault();doRedo()}
 });
+function renderOpt(){
+  $('o-lbl').setAttribute('aria-pressed',OPT.labels);$('o-dash').setAttribute('aria-pressed',OPT.dashes);
+  $('key-edge').textContent='Hollow arrow: outside edge · filled arrow: inside edge'+(OPT.dashes?' · dashed line: inside edge':'');
+}
+for(const[id,k]of[['o-lbl','labels'],['o-dash','dashes']])$(id).onclick=()=>{OPT[k]=!OPT[k];try{localStorage.setItem('skate-view-v1',JSON.stringify(OPT))}catch(e){}renderOpt();draw()};
+renderOpt();
 for(const[id,m]of[['v-rink','rink'],['v-fit','fit']])$(id).onclick=()=>{mode=m;$('v-rink').setAttribute('aria-pressed',m=='rink');$('v-fit').setAttribute('aria-pressed',m=='fit');draw()};
 
 const toIce=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return[q.x,-q.y]};
