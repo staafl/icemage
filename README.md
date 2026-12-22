@@ -14,6 +14,9 @@ Ice Mage is a figure skating planner. You build a practice sequence one element 
 - **Playback:** play the sequence back with a skater marker that shows which way you face, with total and elapsed time and distance.
 - **Music:** drop an audio file on the rink and set where in the track the sequence starts. The music plays, pauses, seeks and changes speed with the preview.
 - **Sharing:** **Share** copies a link that opens your sequence for anyone. **Clear** removes everything after the start edge.
+- **Notes:** add a note to any element, plus a title and notes for the whole programme. Notes are saved, shared and copied with the sequence.
+- **Printing:** **Print** gives a one-sheet layout (A4 portrait) with the whole rink, numbered edges and a table of every element with its timing, music time and notes. Choose *Save as PDF* in the print dialog for a file.
+- **Examples:** the **Examples** menu loads ready-made routines: a three-turn drill, a crossover circle with a mohawk, first jumps, a step sequence and a short programme outline. Undo brings your own sequence back.
 
 ## Using it
 

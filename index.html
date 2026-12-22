@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ice Mage</title>
-<meta name="claude:search" content="Ice Mage is a figure skating planner for building turn and step sequences edge by edge. Pick the next turn, step, jump or spin (three turn, bracket, rocker, counter, loop, twizzle, mohawk, choctaw, crossover, cross roll, straight line, Axel, Lutz, Flip, Loop, Salchow, Toe loop, Euler, upright, sit, camel and layback spins, either rotation direction) and see the blade tracing drawn on an overhead rink, coloured by foot with solid outside and dashed inside edges. Adjust each edge's radius, length and speed, see the lean angle, and play the sequence back with a moving skater marker. Like a skating tracing diagram or step sequence designer.">
+<meta name="claude:search" content="Ice Mage is a figure skating choreography planner for building turn, step, jump and spin sequences edge by edge, with notes, printing and example routines. Pick the next turn, step, jump or spin (three turn, bracket, rocker, counter, loop, twizzle, mohawk, choctaw, crossover, cross roll, straight line, Axel, Lutz, Flip, Loop, Salchow, Toe loop, Euler, upright, sit, camel and layback spins, either rotation direction) and see the blade tracing drawn on an overhead rink, coloured by foot with solid outside and dashed inside edges. Adjust each edge's radius, length and speed, see the lean angle, and play the sequence back with a moving skater marker. Like a skating tracing diagram or step sequence designer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -66,6 +66,30 @@ svg#rink.drag{cursor:grabbing}
 #share-box{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
 #share-box input{flex:1 1 260px}
 #share-box[hidden],#mus-ctl[hidden],#mus-tools[hidden]{display:none}
+textarea{font:inherit;font-size:16px;color:inherit;width:100%;padding:8px 10px;border:1.5px solid var(--ink);border-radius:10px;background:var(--card);resize:vertical}
+textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.prog{margin-top:6px;display:grid;gap:8px}
+#list .nt{color:var(--mut)}
+#printout{display:none}
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  :root,:root[data-theme]{color-scheme:light}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{background:#fff;color:#000;font-size:10.5pt}
+  header.band,main{display:none}
+  #printout{display:block}
+}
+#printout h1{font-size:24pt;margin:0 0 2pt}
+#printout .meta{margin:0 0 6pt;color:#3b5965}
+#printout .pn{white-space:pre-wrap;margin:0 0 8pt}
+#printout svg{display:block;width:100%;height:auto;margin:0 0 8pt}
+#printout .halo,#printout .hit,#printout #sk{display:none}
+#printout table{width:100%;border-collapse:collapse;font-size:9.5pt}
+#printout th,#printout td{text-align:left;vertical-align:top;padding:3pt 5pt;border-bottom:.5pt solid #a9d0dd}
+#printout th{border-bottom:1pt solid #000}
+#printout tr{break-inside:avoid}
+#printout td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+#printout td.nt{white-space:pre-wrap}
 #totals{margin:14px 2px 0;font-weight:600;font-variant-numeric:tabular-nums}
 .key{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--mut);font-size:14px;margin:10px 2px 0}
 .sw{display:inline-block;width:26px;height:0;border-top:4px solid;vertical-align:middle;margin-right:6px}
@@ -116,6 +140,8 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
       <button id="redo" title="Redo (Ctrl+Y)">Redo</button>
       <button id="clear" title="Remove everything after the start edge">Clear</button>
       <button id="share">Share</button>
+      <button id="print" title="Print the rink and element list, or save as PDF">Print</button>
+      <select id="ex" aria-label="Load an example routine"></select>
       <span class="sp"></span>
       <span class="seg"><button id="v-rink" aria-pressed="true">Whole rink</button><button id="v-fit" aria-pressed="false">Zoom to sequence</button></span>
     </div>
@@ -150,6 +176,11 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
     </div>
     <p id="totals" aria-live="off"></p>
     <ol id="list"></ol>
+    <h2>Programme</h2>
+    <div class="prog">
+      <input type="text" id="prog-title" placeholder="Title" aria-label="Programme title">
+      <textarea id="prog-notes" rows="3" placeholder="Programme notes: music cut, theme, coach’s comments…" aria-label="Programme notes"></textarea>
+    </div>
     <p class="note" id="sample-note">Example sequence loaded: change it or start a new one. Turn points are drawn larger than life so they stay visible.</p>
   </section>
 
@@ -181,6 +212,7 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
     <div class="flex" style="margin-top:12px"><button id="copy">Copy as text</button></div>
   </aside>
 </main>
+<section id="printout"></section>
 
 <script>
 {
@@ -237,6 +269,86 @@ const SAMPLE={start:{x:-4,y:-11.5,h:0,foot:'L',dir:'F',edge:'O'},segs:[
   {el:'bracket',r:5,a:90,v:2.5,ts:TS},
   {el:'flip',n:2,r:7,a:80,v:3.5}
 ]};
+
+/* example routines: anticlockwise skater; each one stays on the ice and uses the right take-off edges */
+const EXAMPLES=[
+{title:'Three-turn drill',notes:'Forward outside three turns, alternating feet, down the length of the rink.\nAim for even lobes and a quiet upper body. Repeat back up the other side.',
+ start:{x:-22,y:-2,h:-60,foot:'L',dir:'F',edge:'O'},segs:[
+  {r:6,a:60,v:3,note:'Push off from a T position; free leg behind, arms over the circle'},
+  {el:'three',r:6,a:60,v:2.8,ts:TS,note:'Turn the shoulders before the turn, check them after it'},
+  {el:'choctaw',r:6,a:60,v:3,note:'Step forward onto the right foot'},
+  {el:'three',r:6,a:60,v:2.8,ts:TS},
+  {el:'choctaw',r:6,a:60,v:3},
+  {el:'three',r:6,a:60,v:2.8,ts:TS},
+  {el:'choctaw',r:6,a:60,v:3},
+  {el:'three',r:6,a:60,v:2.8,ts:TS,note:'Hold the back inside edge to a stop'}
+]},
+{title:'Crossover circle with mohawk',notes:'One lap of forward crossovers round the bottom-left circle, an inside mohawk, then back crossovers.\nKnees bent the whole way; push under on every stroke.',
+ start:{x:-20,y:-11.5,h:0,foot:'L',dir:'F',edge:'O'},segs:[
+  {r:4.5,a:45,v:3,note:'Start on the face-off circle'},
+  {el:'crossover',r:4.5,a:45,v:3.2},{el:'crossover',r:4.5,a:45,v:3.4},{el:'crossover',r:4.5,a:45,v:3.5},
+  {el:'crossover',r:4.5,a:45,v:3.6},{el:'crossover',r:4.5,a:45,v:3.6},{el:'crossover',r:4.5,a:45,v:3.6},
+  {el:'crossover',r:4.5,a:45,v:3.6,note:'Last forward crossover: open the hips for the mohawk'},
+  {el:'mohawk',r:5,a:45,v:3.3,note:'Heels in, step onto the left back inside edge'},
+  {el:'crossover',r:5,a:45,v:3.4},{el:'crossover',r:5,a:45,v:3.5},{el:'crossover',r:5,a:45,v:3.6},
+  {el:'crossover',r:5,a:45,v:3.6},{el:'crossover',r:5,a:45,v:3.6},
+  {el:'mohawk',r:6,a:90,v:3.4,note:'Step forward onto a left outside edge and glide out'}
+]},
+{title:'First jumps',notes:'Back crossovers for speed, a waltz jump, a three turn into a salchow, and an upright spin to finish.',
+ start:{x:-20,y:-12,h:0,foot:'R',dir:'B',edge:'O'},segs:[
+  {r:5,a:72,v:3,note:'Back crossovers round the circle; look into it'},
+  {el:'crossover',r:5,a:72,v:3.2},{el:'crossover',r:5,a:72,v:3.4},{el:'crossover',r:5,a:72,v:3.5},{el:'crossover',r:5,a:72,v:3.5},
+  {el:'mohawk',r:10,a:30,v:3.5,note:'Step forward onto a strong left outside edge'},
+  {el:'waltz',r:8,a:45,v:3,note:'Kick the right leg through; land on a deep right back outside edge, arms out'},
+  {el:'change',r:8,a:30,v:3},
+  {el:'choctaw',r:6,a:40,v:3,note:'Step forward onto the left foot'},
+  {el:'three',r:6,a:40,v:2.5,ts:TS,note:'Let the three turn settle; wait on the back inside edge'},
+  {el:'salchow',n:1,r:7,a:70,v:3,note:'Swing the free leg round and jump from the left back inside edge'},
+  {el:'mohawk',r:5,a:45,v:2.5,note:'Step forward and wind up for the spin'},
+  {el:'spin',parts:[{pos:'U',rev:5}],r:6,a:90,v:2,note:'Centre it, then exit on a right back outside edge'}
+]},
+{title:'Step sequence',notes:'A straight-line step sequence down the long axis: rockers, counters, brackets, a choctaw, twizzles and changes of edge.\nKeep the knees working and the upper body moving with the music.',
+ start:{x:-25,y:0,h:-20,foot:'L',dir:'F',edge:'O'},segs:[
+  {r:6,a:40,v:3,note:'Start on the long axis, facing the far end'},
+  {el:'rocker',r:6,a:40,v:2.6,ts:TS},
+  {el:'choctaw',r:6,a:40,v:2.8},
+  {el:'counter',r:6,a:40,v:2.6,ts:TS},
+  {el:'change',r:6,a:20,v:2.8},
+  {el:'mohawk',r:6,a:20,v:3},
+  {el:'twizzle',rot:2,r:6,a:20,v:3,note:'Travel on the twizzle; arms in tight'},
+  {el:'change',r:6,a:60,v:3},
+  {el:'rocker',r:6,a:40,v:2.6,ts:TS},
+  {el:'choctaw',r:6,a:40,v:2.8},
+  {el:'bracket',r:6,a:20,v:2.6,ts:TS},
+  {el:'change',r:6,a:40,v:3,note:'Finish on a strong right back outside edge'}
+]},
+{title:'Short programme outline',notes:'Layout of the required elements, facing the judges where it matters.\nConnecting steps and stroking between elements are left out, so the timings here are only the elements themselves.',
+ start:{x:10,y:-12.5,h:0,foot:'R',dir:'B',edge:'O'},segs:[
+  {r:8,a:40,v:4,note:'Opening pose, then back crossovers'},
+  {el:'crossover',r:8,a:40,v:4.5},
+  {el:'crossover',r:8,a:30,v:5},
+  {el:'mohawk',r:12,a:20,v:5,note:'Step forward into the Axel'},
+  {el:'axel',n:2,r:8,a:70,v:4,note:'2A: hold the landing edge'},
+  {el:'change',r:10,a:40,v:4},
+  {el:'crossover',r:10,a:25,v:4.5,note:'Long left back outside edge into the corner'},
+  {el:'lutz',n:3,r:6,a:25,v:4,note:'3Lz+3T: go straight up into the toe loop'},
+  {el:'toe',n:3,r:8,a:80,v:3.8},
+  {el:'mohawk',r:8,a:50,v:3.5},
+  {el:'spin',parts:[{pos:'C',rev:8}],r:6,a:60,v:2.5,note:'Flying camel'},
+  {el:'mohawk',r:7,a:20,v:3.5,note:'Step forward and turn into the flip'},
+  {el:'three',r:7,a:20,v:3,ts:TS},
+  {el:'flip',n:3,r:8,a:20,v:3.8,note:'3F'},
+  {el:'change',r:5,a:120,v:3.5},
+  {el:'spin',parts:[{pos:'S',rev:8}],r:5,a:90,v:2.5,note:'Sit spin; exit wide to set up the steps'},
+  {el:'change',r:6,a:20,v:3,note:'Step sequence: build speed down the ice'},
+  {el:'choctaw',r:6,a:40,v:3},
+  {el:'rocker',r:6,a:40,v:2.8,ts:TS},
+  {el:'choctaw',r:6,a:40,v:3},
+  {el:'counter',r:6,a:40,v:2.8,ts:TS},
+  {el:'mohawk',r:4,a:150,v:2.5},
+  {el:'spin',parts:[{pos:'C',rev:4},{pos:'S',rev:4,back:1},{pos:'U',rev:6,back:1}],r:6,a:60,v:2,note:'Change-foot combination spin; end pose facing the judges'}
+]}
+];
 
 const sense=s=>(s.foot=='L'?1:-1)*(s.edge=='O'?1:-1)*(s.dir=='F'?1:-1);
 const code=s=>s.foot+s.dir+s.edge;
@@ -360,7 +472,7 @@ function poseAt(tl,tau){
 }
 
 /* ---------- state ---------- */
-let seq,sel=0,mode='rink',undo=[],redo=[],editing=false,TL=null,FS=1,ptime=0,playing=false,lastTs=0;
+let seq,sel=0,mode='rink',undo=[],redo=[],editing=false,txtEd=false,PRN=0,TL=null,FS=1,ptime=0,playing=false,lastTs=0;
 const clone=o=>JSON.parse(JSON.stringify(o));
 function commit(){undo.push(JSON.stringify({seq,sel}));if(undo.length>150)undo.shift();redo=[];$('sample-note').hidden=true}
 function store(){try{localStorage.setItem('skate-cur-v1',JSON.stringify(seq))}catch(e){}}
@@ -432,7 +544,7 @@ function draw(){
     g+=`<path fill="${c}" d="M${P(add(m,t,a))}L${P(add(add(m,t,-a),n,a*.75))}L${P(add(add(m,t,-a),n,-a*.75))}Z"/>`;
     // edge label, outside the curve
     const ox=m[0]-b.cx,oy=m[1]-b.cy,ol=Math.hypot(ox,oy)||1,lp=[m[0]+ox/ol*fs*1.5,m[1]+oy/ol*fs*1.5];
-    top+=`<text class="lbl" x="${lp[0].toFixed(2)}" y="${(-lp[1]).toFixed(2)}" font-size="${(fs*1.05).toFixed(2)}" fill="${c}">${code(b.st)}</text>`;
+    top+=`<text class="lbl" x="${lp[0].toFixed(2)}" y="${(-lp[1]).toFixed(2)}" font-size="${(fs*1.05).toFixed(2)}" fill="${c}">${PRN?(i+1)+'·':''}${code(b.st)}</text>`;
     const tu=b.turn;
     if(tu){
       const e=EL[tu.el],p=[tu.x,tu.y],pc=fcol(tu.prev.foot);
@@ -562,7 +674,7 @@ function setMusStart(t){
 /* ---------- share: the whole sequence packed into the link ---------- */
 const SHARE_BASE='https://staafl.github.io/icemage/';
 function shareLink(){
-  const j=JSON.stringify({start:seq.start,segs:seq.segs,music:seq.music,nj:seq.nj,ns:seq.ns});
+  const j=JSON.stringify({title:seq.title,notes:seq.notes,start:seq.start,segs:seq.segs,music:seq.music,nj:seq.nj,ns:seq.ns});
   const b=btoa(unescape(encodeURIComponent(j))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   const here=/^https?:$/.test(location.protocol)&&/(github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname)?location.origin+location.pathname:SHARE_BASE;
   return here+'#s='+b;
@@ -572,6 +684,8 @@ function readShared(){
   try{
     const o=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));
     if(!o||!o.start||!Array.isArray(o.segs)||!o.segs.length||o.segs.some(g=>!g||(g.el&&!EL[g.el])))return null;
+    for(const k of['title','notes'])if(o[k]!=null&&typeof o[k]!='string')delete o[k];
+    o.segs.forEach(g=>{if(g.note!=null&&typeof g.note!='string')delete g.note});
     return o;
   }catch(e){return null}
 }
@@ -605,11 +719,12 @@ function render(){
     return`<button data-el="${k}"${ok?'':' disabled'}><b>${e.n}</b><span>${ok?'→ '+mc(e.land,jcw):'needs '+need.join('/')}</span></button>`}).join('');
   $('g-p').innerHTML=Object.keys(SPINP).map(k=>`<button data-spin="${k}"><b>${k=='combo'?'Combination':POS[k]}</b><span>→ ${mc('RBO',scw)}</span></button>`).join('');
   for(const[id,on]of[['nj-a',!jcw],['nj-c',jcw],['ns-a',!scw],['ns-c',scw]])$(id).setAttribute('aria-pressed',on);
-  $('list').innerHTML=B.map(b=>`<li>${b.i?'<span class="arr">›</span>':''}<button data-i="${b.i}" class="${b.i==sel?'on':''}">${b.i?esc(elName(b.sg))+' →':''}<b style="color:${fcol(b.st.foot)}">${code(b.st)}</b>${b.turn&&b.turn.bad?'<span class="st">wrong edge</span>':''}${info(b.i).lean>50?'<span class="st">steep</span>':''}</button></li>`).join('');
+  $('list').innerHTML=B.map(b=>`<li>${b.i?'<span class="arr">›</span>':''}<button data-i="${b.i}" class="${b.i==sel?'on':''}">${b.i?esc(elName(b.sg))+' →':''}<b style="color:${fcol(b.st.foot)}">${code(b.st)}</b>${b.turn&&b.turn.bad?'<span class="st">wrong edge</span>':''}${info(b.i).lean>50?'<span class="st">steep</span>':''}${b.sg.note?`<span class="nt" title="${esc(b.sg.note)}" aria-label="Has a note">✎</span>`:''}</button></li>`).join('');
   $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
   const st=seq.start;
   for(const[k,v]of[['sf',st.foot],['sd',st.dir],['se',st.edge]])for(const o of k=='sf'?'LR':k=='sd'?'FB':'OI')$(`${k}-${o}`).setAttribute('aria-pressed',o==v);
   $('st-h').value=st.h;$('st-h-o').textContent=st.h+'°';
+  for(const[id,k]of[['prog-title','title'],['prog-notes','notes']])if(document.activeElement!==$(id))$(id).value=seq[k]||'';
   renderSel(B);
   renderSaved();
   renderMusic();
@@ -643,7 +758,8 @@ function renderSel(B){
   }
   h+=`<div class="row"><label for="sel-v">Speed m/s</label><input type="range" id="sel-v" min="0.5" max="8" step="0.1" value="${v}"><input type="number" id="sel-v-n" min="0.5" max="8" step="0.1" value="${v}" aria-label="Speed in metres per second"></div>`;
   h+=`<p class="sub" id="sel-info"></p><p class="warn" id="sel-warn"></p>`;
-  h+=`<div class="flex"><button id="sel-prev"${sel?'':' disabled'}>‹ Previous</button><button id="sel-next"${sel<B.length-1?'':' disabled'}>Next ›</button>${sel?'<button id="sel-del">Remove this edge</button>':''}</div>`;
+  h+=`<label class="grp" for="sel-note" style="display:block">Note</label><textarea id="sel-note" rows="2" placeholder="e.g. arms open, on the accent at 0:42">${esc(sg.note||'')}</textarea>`;
+  h+=`<div class="flex" style="margin-top:10px"><button id="sel-prev"${sel?'':' disabled'}>‹ Previous</button><button id="sel-next"${sel<B.length-1?'':' disabled'}>Next ›</button>${sel?'<button id="sel-del">Remove this edge</button>':''}</div>`;
   $('sel').innerHTML=h;
   updInfo();
 }
@@ -658,7 +774,20 @@ function renderSaved(){
   $('saved').innerHTML=l.length?l.map((s,i)=>`<li><span>${esc(s.name)}</span><button data-load="${i}">Load</button><button data-del="${i}">Delete</button></li>`).join(''):'<li><span class="sub">Nothing saved yet.</span></li>';
 }
 
-const asText=()=>build(seq).map(b=>(b.i?elName(b.sg,1)+' → ':'')+`${code(b.st)} `+(isStr(b.sg)?`${fmt(b.sg.len||5)} m straight`:`${fmt(b.sg.r)} m / ${b.sg.a}°`)+` / ${fmt(spd(b.sg))} m/s`).join('\n')+'\n'+totals(null);
+const asText=()=>(seq.title?seq.title+'\n':'')+(seq.notes?seq.notes+'\n\n':seq.title?'\n':'')+build(seq).map(b=>(b.i?elName(b.sg,1)+' → ':'')+`${code(b.st)} `+(isStr(b.sg)?`${fmt(b.sg.len||5)} m straight`:`${fmt(b.sg.r)} m / ${b.sg.a}°`)+` / ${fmt(spd(b.sg))} m/s`+(b.sg.note?` · ${b.sg.note.replace(/\s*\n\s*/g,' ')}`:'')).join('\n')+'\n'+totals(null);
+
+/* ---------- print: a light, static page with the whole rink, numbered edges and a table ---------- */
+function buildPrint(){
+  const km=mode;mode='rink';PRN=1;const B=draw(),art=svg.innerHTML;PRN=0;mode=km;draw();
+  const starts=B.map(b=>{const q=TL.P.find(p=>p.i==b.i);return q?q.t0:0}),mu=seq.music;
+  const shape=sg=>isStr(sg)?`${fmt(sg.len||5)} m straight`:`r ${fmt(sg.r)} m · ${sg.a}° · ${fmt(sg.r*sg.a*D)} m`;
+  const rows=B.map(b=>`<tr><td class="n">${b.i+1}</td><td>${b.i?esc(elName(b.sg,1)):'Start'}${b.turn&&b.turn.bad?' <b>(wrong edge)</b>':''}</td><td style="color:${fcol(b.st.foot)};font-weight:700">${code(b.st)}</td><td class="n">${shape(b.sg)}</td><td class="n">${fmt(spd(b.sg))} m/s</td><td class="n">${mmss(starts[b.i])}</td>${mu?`<td class="n">${mmss(mstart()+starts[b.i])}</td>`:''}<td class="nt">${esc(b.sg.note||'')}</td></tr>`).join('');
+  const day=new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});
+  $('printout').innerHTML=`<h1>${esc(seq.title||'Untitled programme')}</h1><p class="meta">Ice Mage · ${day} · ${totals(null)}${mu?` · music: ${esc(mu.name)} from ${mmss(mstart())}`:''}</p>`+
+    (seq.notes?`<p class="pn">${esc(seq.notes)}</p>`:'')+
+    `<svg viewBox="-34 -18 68 34" xmlns="http://www.w3.org/2000/svg">${art}</svg>`+
+    `<table><thead><tr><th>#</th><th>Element</th><th>Edge</th><th>Shape</th><th>Speed</th><th>Starts</th>${mu?'<th>Music</th>':''}<th>Notes</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
 
 /* ---------- events ---------- */
 document.querySelector('.panel').addEventListener('click',e=>{
@@ -703,6 +832,7 @@ document.querySelector('.panel').addEventListener('click',e=>{
 const LIVE=['sel-r','sel-a','st-h','sel-v','sel-v-n','sel-ts','sel-len'];
 document.querySelector('.panel').addEventListener('input',e=>{
   const id=e.target.id,sg=seq.segs[sel],val=+e.target.value;
+  if(id=='sel-note'){if(!txtEd){commit();txtEd=true}const v=e.target.value;if(v.trim())sg.note=v;else delete sg.note;store();return}
   if(!LIVE.includes(id))return;
   if(id=='sel-v-n'&&!(val>=.5&&val<=8))return;
   if(!editing){commit();editing=true}
@@ -718,6 +848,7 @@ document.querySelector('.panel').addEventListener('input',e=>{
 document.querySelector('.panel').addEventListener('change',e=>{
   const id=e.target.id,sg=seq.segs[sel];
   if(LIVE.includes(id)){editing=false;render();return}
+  if(id=='sel-note'){txtEd=false;render();return}
   if(id=='sel-el'){
     commit();sg.el=e.target.value;const ne=EL[sg.el];
     if(sg.el=='twizzle')sg.rot=sg.rot||1;else{delete sg.rot;delete sg.exit}
@@ -771,6 +902,18 @@ $('share').onclick=()=>{
   (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>$('share-msg').textContent=msg,()=>$('share-msg').textContent='Copy the link above.');
 };
 $('share-copy').onclick=()=>{$('share-url').select();(navigator.clipboard?navigator.clipboard.writeText($('share-url').value):Promise.reject()).then(()=>$('share-msg').textContent='Link copied.',()=>{try{document.execCommand('copy');$('share-msg').textContent='Link copied.'}catch(e){$('share-msg').textContent='Select the link and copy it.'}})};
+
+for(const[id,k]of[['prog-title','title'],['prog-notes','notes']]){
+  $(id).addEventListener('input',e=>{if(!txtEd){commit();txtEd=true}const v=e.target.value;if(v.trim())seq[k]=v;else delete seq[k];store()});
+  $(id).addEventListener('change',()=>{txtEd=false;render()});
+}
+$('print').onclick=()=>{setPlay(false);buildPrint();print()};
+addEventListener('beforeprint',buildPrint);
+$('ex').innerHTML='<option value="">Examples…</option>'+EXAMPLES.map((x,k)=>`<option value="${k}">${esc(x.title)}</option>`).join('');
+$('ex').addEventListener('change',e=>{
+  const x=EXAMPLES[+e.target.value];e.target.value='';if(!x)return;
+  setPlay(false);commit();seq=clone(x);sel=0;ptime=0;render();
+});
 
 $('list').addEventListener('click',e=>{const t=e.target.closest('button');if(t){sel=+t.dataset.i;render()}});
 function doUndo(){if(!undo.length)return;redo.push(JSON.stringify({seq,sel}));({seq,sel}=JSON.parse(undo.pop()));render()}
