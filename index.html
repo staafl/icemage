@@ -21,6 +21,8 @@ header p{margin:0;color:var(--mut);max-width:60ch}
 h2{font:700 18px/1.2 "Space Grotesk",system-ui,sans-serif;margin:22px 0 10px}
 main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;padding-bottom:40px;max-width:1500px}
 @media(max-width:960px){main{grid-template-columns:minmax(0,1fr)}}
+/* wide screens: the panel scrolls on its own and stays beside the rink */
+@media(min-width:961px){.panel{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;scrollbar-gutter:stable;scrollbar-color:var(--line) transparent}}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 10px}
 .bar .sp{flex:1}
 button,select,input{font:inherit;color:inherit}
