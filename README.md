@@ -12,6 +12,8 @@ Ice Mage is a figure skating planner. You build a practice sequence one element 
 - **On the ice:** tracings are coloured by foot (left blue, right pink), solid for outside edges and dashed for inside edges. Jumps show a dotted flight path and a dot where the toe pick goes in. Hockey markings and the judges' stand help with orientation.
 - **Shaping:** set each edge's radius, length and speed. Ice Mage shows how far and how long each edge is, and how much lean it needs.
 - **Playback:** play the sequence back with a skater marker that shows which way you face, with total and elapsed time and distance.
+- **Music:** drop an audio file on the rink and set where in the track the sequence starts. The music plays, pauses, seeks and changes speed with the preview.
+- **Sharing:** **Share** copies a link that opens your sequence for anyone. **Clear** removes everything after the start edge.
 
 ## Using it
 
@@ -20,7 +22,7 @@ Ice Mage is a figure skating planner. You build a practice sequence one element 
 3. Click any edge to select it and adjust it in **Selected**.
 4. Press **Play** to watch the sequence. Drag the scrubber to move through it.
 
-Your current sequence and any sequences you save are kept in your browser only. Nothing is sent anywhere. Use **Copy as text** to share a sequence.
+Your current sequence and any sequences you save are kept in your browser only. Music files are played locally and never uploaded, so after a reload you add the file again (its start point is remembered). A shared link carries the sequence itself, plus the music's name and start point but not the file.
 
 ## Running it locally
 

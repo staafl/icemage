@@ -56,6 +56,16 @@ svg#rink.drag{cursor:grabbing}
 .player input[type=range]{flex:1 1 200px;width:auto}
 #play{min-width:84px}
 #clock{font-variant-numeric:tabular-nums;white-space:nowrap}
+.music{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:10px 0 0}
+.music .grow{flex:1 1 200px}
+.music input[type=range]{width:auto}
+#mus-name{font-weight:600;overflow-wrap:anywhere}
+#mus-start-t{width:96px}
+#mus-vol{flex:0 1 110px}
+.rinkwrap.drop{outline:3px dashed var(--acc);outline-offset:-6px}
+#share-box{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+#share-box input{flex:1 1 260px}
+#share-box[hidden],#mus-ctl[hidden],#mus-tools[hidden]{display:none}
 #totals{margin:14px 2px 0;font-weight:600;font-variant-numeric:tabular-nums}
 .key{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--mut);font-size:14px;margin:10px 2px 0}
 .sw{display:inline-block;width:26px;height:0;border-top:4px solid;vertical-align:middle;margin-right:6px}
@@ -104,9 +114,12 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
     <div class="bar">
       <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
       <button id="redo" title="Redo (Ctrl+Y)">Redo</button>
+      <button id="clear" title="Remove everything after the start edge">Clear</button>
+      <button id="share">Share</button>
       <span class="sp"></span>
       <span class="seg"><button id="v-rink" aria-pressed="true">Whole rink</button><button id="v-fit" aria-pressed="false">Zoom to sequence</button></span>
     </div>
+    <div id="share-box" hidden><input type="text" id="share-url" readonly aria-label="Link to this sequence"><button id="share-copy">Copy link</button><span class="sub" id="share-msg" role="status"></span></div>
     <div class="rinkwrap"><svg id="rink" viewBox="-34 -18 68 34" role="img" aria-label="Overhead rink showing the sequence tracing"></svg></div>
     <div class="player">
       <button id="play" aria-pressed="false">Play</button>
@@ -114,6 +127,17 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
       <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Position in the sequence">
       <span id="clock">0.0 / 0.0 s</span>
       <select id="rate" aria-label="Playback speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+    </div>
+    <div class="music">
+      <button id="mus-pick">Choose music</button><input type="file" id="mus-file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" hidden>
+      <span id="mus-name" class="grow"></span>
+      <span id="mus-tools" class="flex" hidden><label for="mus-vol" class="sub" style="margin:0">Volume</label><input type="range" id="mus-vol" min="0" max="1" step="0.05" value="0.8"><button id="mus-rm">Remove</button></span>
+    </div>
+    <div class="music" id="mus-ctl" hidden>
+      <label for="mus-start">Music starts at</label>
+      <input type="range" id="mus-start" class="grow" min="0" max="1" step="0.1" value="0">
+      <input type="text" id="mus-start-t" inputmode="decimal" aria-label="Music start, minutes:seconds" value="0:00.0">
+      <button id="mus-listen">Listen from here</button>
     </div>
     <p id="warn"></p>
     <div class="key">
@@ -473,12 +497,15 @@ function drawSkater(){
 function follow(){const q=drawSkater();if(q&&q.i!==sel){sel=q.i;render()}}
 function setPlay(on){
   playing=on;$('play').textContent=on?'Pause':'Play';$('play').setAttribute('aria-pressed',on);
-  if(on){if(ptime>=TL.T-1e-6)ptime=0;lastTs=performance.now();requestAnimationFrame(frame)}
+  stopListen();
+  if(on){if(ptime>=TL.T-1e-6)ptime=0;lastTs=performance.now();musSync(true);requestAnimationFrame(frame)}
+  else if(AU)AU.pause();
 }
 function frame(ts){
   if(!playing)return;
   ptime+=Math.max(0,ts-lastTs)/1000*(+$('rate').value);lastTs=ts;
   if(ptime>=TL.T){ptime=TL.T;setPlay(false)}
+  else musSync(false);
   follow();
   if(playing)requestAnimationFrame(frame);
 }
@@ -487,6 +514,66 @@ function frame(ts){
 function totals(q){
   const n=seq.segs.length,e=`${n} edge${n==1?'':'s'}`,T=TL.T.toFixed(1),D=TL.D.toFixed(1);
   return q?`${e} · ${ptime.toFixed(1)} / ${T} s · ${Math.min(q.dist,TL.D).toFixed(1)} / ${D} m`:`${e} · ${T} s · ${D} m`;
+}
+
+/* ---------- music: a local audio file played in step with the preview; never uploaded ---------- */
+let AU=null,AURL=null,AUname='',listenT=0;
+const mstart=()=>seq.music&&+seq.music.start||0;
+const mmss=t=>{t=Math.max(0,t);const m=Math.floor(t/60),r=t-m*60;return`${m}:${r<10?'0':''}${r.toFixed(1)}`};
+const pmmss=v=>{v=String(v).trim();const m=v.match(/^(?:(\d+):)?(\d+(?:\.\d*)?)$/);return m?(+(m[1]||0))*60+ +m[2]:NaN};
+function musSync(force){
+  if(!AU||!AU.duration)return;
+  const want=mstart()+ptime,rate=+$('rate').value;
+  AU.playbackRate=rate;AU.preservesPitch=true;
+  if(want>=AU.duration){if(!AU.paused)AU.pause();return}
+  if(force||Math.abs(AU.currentTime-want)>.25)AU.currentTime=want;
+  if(AU.paused)AU.play().catch(()=>{});
+}
+function stopListen(){if(listenT){clearTimeout(listenT);listenT=0;if(AU)AU.pause();$('mus-listen').textContent='Listen from here'}}
+function loadMusic(f){
+  if(!f||!(/^audio\//.test(f.type)||/\.(mp3|m4a|wav|ogg|oga|aac|flac|opus|webm)$/i.test(f.name)))return false;
+  setPlay(false);if(AU)AU.pause();if(AURL)URL.revokeObjectURL(AURL);
+  AURL=URL.createObjectURL(f);AUname=f.name;AU=new Audio(AURL);AU.preload='auto';AU.volume=+$('mus-vol').value;
+  const keep=seq.music&&seq.music.name==f.name?mstart():0;
+  seq.music={name:f.name,start:keep};store();
+  AU.addEventListener('loadedmetadata',renderMusic);
+  AU.addEventListener('error',()=>{$('mus-name').textContent=`Couldn't play “${f.name}” in this browser. Try an MP3 or M4A file.`;AU=null});
+  renderMusic();return true;
+}
+function renderMusic(){
+  // the loaded file belongs to the session, so any sequence shown now plays it
+  if(AU){if(!seq.music)seq.music={name:AUname,start:0};else seq.music.name=AUname}
+  const m=seq.music,has=!!AU;
+  $('mus-tools').hidden=!has;$('mus-ctl').hidden=!m;
+  $('mus-name').textContent=has?`♪ ${m.name}${AU.duration?' · '+mmss(AU.duration):''}`:
+    m?`Add “${m.name}” again to hear it: drop it on the rink or choose it.`:'Drop an audio file on the rink to play music with the preview.';
+  if(!m)return;
+  const st=$('mus-start');st.max=has&&AU.duration?Math.max(0,AU.duration-.1).toFixed(1):Math.max(600,mstart()).toString();st.value=mstart();
+  if(document.activeElement!==$('mus-start-t'))$('mus-start-t').value=mmss(mstart());
+  $('mus-listen').disabled=!has;
+}
+function setMusStart(t){
+  if(!seq.music||!(t>=0))return;
+  if(AU&&AU.duration)t=Math.min(t,AU.duration-.1);
+  seq.music.start=Math.round(t*10)/10;store();renderMusic();
+  if(playing)musSync(true);
+}
+
+/* ---------- share: the whole sequence packed into the link ---------- */
+const SHARE_BASE='https://staafl.github.io/icemage/';
+function shareLink(){
+  const j=JSON.stringify({start:seq.start,segs:seq.segs,music:seq.music,nj:seq.nj,ns:seq.ns});
+  const b=btoa(unescape(encodeURIComponent(j))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const here=/^https?:$/.test(location.protocol)&&/(github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname)?location.origin+location.pathname:SHARE_BASE;
+  return here+'#s='+b;
+}
+function readShared(){
+  const m=location.hash.match(/^#s=([\w-]+)$/);if(!m)return null;
+  try{
+    const o=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));
+    if(!o||!o.start||!Array.isArray(o.segs)||!o.segs.length||o.segs.some(g=>!g||(g.el&&!EL[g.el])))return null;
+    return o;
+  }catch(e){return null}
 }
 
 /* ---------- names ---------- */
@@ -525,6 +612,7 @@ function render(){
   $('st-h').value=st.h;$('st-h-o').textContent=st.h+'°';
   renderSel(B);
   renderSaved();
+  renderMusic();
   store();
 }
 
@@ -653,6 +741,36 @@ document.querySelector('.panel').addEventListener('change',e=>{
 $('play').onclick=()=>setPlay(!playing);
 $('rew').onclick=()=>{setPlay(false);ptime=0;follow()};
 $('scrub').addEventListener('input',e=>{setPlay(false);ptime=(+e.target.value)/1000*TL.T;follow()});
+$('rate').addEventListener('change',()=>{if(AU)AU.playbackRate=+$('rate').value});
+
+$('mus-pick').onclick=()=>$('mus-file').click();
+$('mus-file').addEventListener('change',e=>{loadMusic(e.target.files[0]);e.target.value=''});
+$('mus-rm').onclick=()=>{setPlay(false);stopListen();if(AU)AU.pause();if(AURL)URL.revokeObjectURL(AURL);AU=null;AURL=null;delete seq.music;store();renderMusic()};
+$('mus-vol').addEventListener('input',e=>{if(AU)AU.volume=+e.target.value});
+$('mus-start').addEventListener('input',e=>{seq.music.start=+e.target.value;$('mus-start-t').value=mmss(+e.target.value)});
+$('mus-start').addEventListener('change',e=>setMusStart(+e.target.value));
+$('mus-start-t').addEventListener('change',e=>{const t=pmmss(e.target.value);if(t>=0)setMusStart(t);else e.target.value=mmss(mstart())});
+$('mus-start-t').addEventListener('keydown',e=>{if(e.key=='Enter')e.target.blur()});
+$('mus-listen').onclick=()=>{
+  if(!AU)return;if(listenT){stopListen();return}
+  setPlay(false);AU.playbackRate=1;AU.currentTime=mstart();AU.play().catch(()=>{});
+  $('mus-listen').textContent='Stop';listenT=setTimeout(stopListen,5000);
+};
+const wrap=document.querySelector('.rinkwrap');
+addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();wrap.classList.add('drop')}});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)wrap.classList.remove('drop')});
+addEventListener('drop',e=>{
+  if(!e.dataTransfer.files.length)return;e.preventDefault();wrap.classList.remove('drop');
+  if(!loadMusic(e.dataTransfer.files[0]))$('mus-name').textContent='That file isn’t audio. Drop an MP3, M4A, WAV or OGG file.';
+});
+
+$('clear').onclick=()=>{if(seq.segs.length<2)return;setPlay(false);commit();seq.segs=[seq.segs[0]];sel=0;ptime=0;render()};
+$('share').onclick=()=>{
+  const u=shareLink();$('share-box').hidden=false;$('share-url').value=u;$('share-url').select();
+  const msg=seq.music?'Link copied. It carries the music’s name and start point, not the file.':'Link copied.';
+  (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>$('share-msg').textContent=msg,()=>$('share-msg').textContent='Copy the link above.');
+};
+$('share-copy').onclick=()=>{$('share-url').select();(navigator.clipboard?navigator.clipboard.writeText($('share-url').value):Promise.reject()).then(()=>$('share-msg').textContent='Link copied.',()=>{try{document.execCommand('copy');$('share-msg').textContent='Link copied.'}catch(e){$('share-msg').textContent='Select the link and copy it.'}})};
 
 $('list').addEventListener('click',e=>{const t=e.target.closest('button');if(t){sel=+t.dataset.i;render()}});
 function doUndo(){if(!undo.length)return;redo.push(JSON.stringify({seq,sel}));({seq,sel}=JSON.parse(undo.pop()));render()}
@@ -684,6 +802,12 @@ svg.addEventListener('keydown',e=>{const t=e.target.closest('[data-i]');if(t&&(e
 function start(d){
   let stored=null;try{stored=JSON.parse(localStorage.getItem('skate-cur-v1')||'null')}catch(e){}
   seq=d&&d.seq||stored||clone(SAMPLE);
+  const shared=readShared();
+  if(shared){
+    undo.push(JSON.stringify({seq,sel:seq.segs.length-1}));
+    seq=shared;stored=shared;
+    try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  }
   if(d&&d.seq||stored)$('sample-note').hidden=true;
   sel=d&&typeof d.sel=='number'?d.sel:seq.segs.length-1;
   ptime=d&&typeof d.ptime=='number'?d.ptime:0;
