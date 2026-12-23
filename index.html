@@ -95,6 +95,7 @@ textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #printout th,#printout td{text-align:left;vertical-align:top;padding:3pt 5pt;border-bottom:.5pt solid #a9d0dd}
 #printout th{border-bottom:1pt solid #000}
 #printout tr{break-inside:avoid}
+#printout h2.ps{font-size:14pt;margin:12pt 0 4pt;break-after:avoid}
 #printout td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 #printout td.nt{white-space:pre-wrap}
 #totals{margin:14px 2px 0;font-weight:600;font-variant-numeric:tabular-nums}
@@ -110,17 +111,17 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
 #list button.arr{min-height:0;height:100%;min-width:28px;padding:0 6px;border:0;background:none;color:var(--mut);align-items:center;justify-content:center;border-radius:8px}
 #list button.arr svg{display:block}
 #list .iw{position:relative;display:flex}
-#list .iw>button[data-i]{padding-right:36px}
-#list button.rm{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:28px;height:28px;min-height:0;padding:0;border:0;border-radius:50%;background:none;color:var(--mut);align-items:center;justify-content:center;font-size:18px;line-height:1}
+#list .iw.del>button[data-i]{padding-right:36px}
+#list button.rm{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:28px;height:28px;min-height:0;padding:0;border:0;border-radius:50%;background:none;color:var(--mut);align-items:center;justify-content:center}
+#list button.rm svg{display:block}
 #list button.rm:hover{color:var(--acc);background:var(--soft)}
 #list button.arr:hover{background:var(--soft);color:var(--ink)}
 #list button.arr.on{background:var(--acc);color:#fff}
 #list button.arr.bad{color:var(--acc)}
 #list button.arr.bad.on{color:#fff}
 /* why an element doesn't follow: always visible, under its red arrow */
-#list .why{position:absolute;top:calc(100% + 6px);left:-6px;z-index:2;width:max-content;max-width:180px;background:var(--acc);color:#fff;font-size:12px;line-height:1.3;font-weight:600;padding:4px 8px;border-radius:8px;pointer-events:none}
-#list .why::before{content:'';position:absolute;top:-5px;left:16px;border:5px solid transparent;border-top:0;border-bottom-color:var(--acc)}
-ol#list.has-bad{row-gap:58px;margin-bottom:52px}
+/* why an element doesn't follow: always visible, in the row, between its red arrow and the element */
+#list .why{align-self:center;max-width:200px;background:var(--acc);color:#fff;font-size:12px;line-height:1.3;font-weight:600;padding:4px 8px;border-radius:8px;margin-right:6px}
 .insbar{background:var(--soft);border-radius:10px;padding:8px 10px;margin:0 0 8px;font-size:14px;font-weight:600}
 .insbar[hidden]{display:none}
 .insbar .warn{margin:6px 0 0}
@@ -155,6 +156,25 @@ ol#list.has-bad{row-gap:58px;margin-bottom:52px}
 @keyframes qm-flash{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 6px var(--acc);background:var(--acc);color:#fff;border-color:var(--acc)}}
 .qm.flash{animation:qm-flash .8s ease-in-out 3}
 @media(prefers-reduced-motion:reduce){.qm.flash{animation:none;box-shadow:0 0 0 3px var(--acc)}}
+dialog#score{max-width:min(760px,calc(100vw - 32px));width:100%;max-height:calc(100vh - 48px);overflow:auto;padding:6px 24px 22px;border:0;border-radius:18px;background:var(--card);color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.35)}
+dialog#score::backdrop{background:rgba(6,34,46,.55)}
+#score .hd{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#score .hd h2{font-size:26px;margin:16px 0 4px}
+#score .hd button{width:44px;padding:0;font-size:24px;line-height:1}
+#score p{color:var(--mut);margin:0 0 10px;font-size:14px}
+#score h3{font:700 16px/1.2 "Space Grotesk",system-ui,sans-serif;margin:18px 0 8px}
+.sc{width:100%;border-collapse:collapse;font-size:15px}
+.sc th,.sc td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.sc th{color:var(--mut);font-weight:500;font-size:13px}
+.sc td.n,.sc th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sc td b{font-family:"Space Grotesk",system-ui,sans-serif}
+.sc input[type=number]{width:84px;min-height:38px;padding:4px 6px}
+.sc select{min-height:38px;padding:4px 6px}
+.sc .ov{min-height:32px;width:32px;padding:0;margin-left:4px;border:0;background:none;color:var(--acc)}
+.sc .x{min-height:32px;width:32px;padding:0;border:0;background:none;color:var(--mut)}
+.sc tfoot td{font-weight:700;border-bottom:0}
+.sc .sub{display:block;font-size:12px;color:var(--mut);margin:0}
+#score .flex{margin-top:10px}
 dialog#help{max-width:min(560px,calc(100vw - 32px));width:100%;max-height:calc(100vh - 48px);overflow:auto;padding:6px 24px 22px;border:0;border-radius:18px;background:var(--card);color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.35)}
 dialog#help::backdrop{background:rgba(6,34,46,.55)}
 #help .hd{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -188,6 +208,7 @@ details.sec[open]{padding-bottom:14px}
       <button id="clear" title="Remove everything after the start edge (the poses stay)">Clear</button>
       <button id="share" aria-pressed="false">Share</button>
       <button id="print" title="Print the rink and element list, or save as PDF">Print</button>
+      <button id="score-btn" aria-haspopup="dialog" title="Score sheet: base values, GOE, levels and components">Scoring</button>
       <button id="export" title="Record the playback, with music if loaded, as a video file">Export video</button>
       <select id="ex" aria-label="Load an example routine"></select>
       <button id="help-btn" class="qm" aria-haspopup="dialog" title="Help: what the rink shows and how to use Ice Mage" aria-label="Help">?</button>
@@ -260,6 +281,11 @@ details.sec[open]{padding-bottom:14px}
   </aside>
   </div>
 </main>
+<dialog id="score" class="sheet" aria-labelledby="score-h">
+  <div class="hd"><h2 id="score-h">Scoring</h2><button id="score-x" aria-label="Close scoring">×</button></div>
+  <p>Best possible marks unless you change them: GOE +5, level 4 and 10.00 for each component. Base values come from the ISU Scale of Values; check them against the current table.</p>
+  <div id="score-body"></div>
+</dialog>
 <dialog id="help" aria-labelledby="help-h">
   <div class="hd"><h2 id="help-h">Ice Mage</h2><button id="help-x" aria-label="Close help">×</button></div>
   <p>Figure skating choreography planner. Add turns, steps, jumps and spins one at a time, shape each edge on the ice, then play it back.</p>
@@ -787,7 +813,7 @@ function setMusStart(t){
 /* ---------- share: the whole sequence packed into the link ---------- */
 const SHARE_BASE='https://staafl.github.io/icemage/';
 function shareLink(){
-  const j=JSON.stringify({title:seq.title,notes:seq.notes,open:seq.open,close:seq.close,start:seq.start,segs:seq.segs,music:seq.music,nj:seq.nj,ns:seq.ns});
+  const j=JSON.stringify({title:seq.title,notes:seq.notes,open:seq.open,close:seq.close,score:seq.score,start:seq.start,segs:seq.segs,music:seq.music,nj:seq.nj,ns:seq.ns});
   const b=btoa(unescape(encodeURIComponent(j))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   const here=/^https?:$/.test(location.protocol)&&/(github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname)?location.origin+location.pathname:SHARE_BASE;
   return here+'#s='+b;
@@ -800,6 +826,9 @@ function readShared(){
     for(const k of['title','notes'])if(o[k]!=null&&typeof o[k]!='string')delete o[k];
     if(o.segs.every(isIP))return null;
     o.segs.forEach(g=>{if(g.note!=null&&typeof g.note!='string')delete g.note;if(isIP(g)&&!(typeof g.d=='number'&&g.d>0&&g.d<=60))g.d=4});
+    if(o.score!=null&&(typeof o.score!='object'||Array.isArray(o.score)))delete o.score;
+    if(o.score&&o.score.extra!=null&&!Array.isArray(o.score.extra))delete o.score.extra;
+    if(o.score&&o.score.extra)o.score.extra=o.score.extra.filter(x=>x&&typeof x=='object'&&(x.t=='StSq'||x.t=='ChSq'));
     for(const k of['open','close']){const v=o[k];if(v==null)continue;if(typeof v!='object'||!(typeof v.d=='number'&&v.d>=0&&v.d<=30)){delete o[k];continue}if(v.note!=null&&typeof v.note!='string')delete v.note}
     return o;
   }catch(e){return null}
@@ -885,6 +914,75 @@ function recPaint(){
   img.src=url;
 }
 
+/* ---------- scoring: ISU Scale of Values, best possible marks unless changed ---------- */
+// base values by rotations (1-4) for jumps, by level (B,1-4) for spins and step sequences
+const SOVJ={T:[.4,1.3,4.2,9.5],S:[.4,1.3,4.3,9.7],Lo:[.5,1.7,4.9,10.5],F:[.5,1.8,5.3,11],Lz:[.6,2.1,5.9,11.5],A:[1.1,3.3,8,12.5]};
+const SOVP={USp:[1,1.2,1.5,1.9,2.4],LSp:[1.2,1.5,1.9,2.4,2.7],CSp:[1.1,1.4,1.8,2.3,2.6],SSp:[1.1,1.3,1.6,2.1,2.5],CUSp:[1.5,1.7,2,2.4,2.9],CLSp:[1.7,2,2.4,2.9,3.2],CCSp:[1.6,1.9,2.3,2.8,3.2],CSSp:[1.6,1.9,2.3,2.6,3],CoSp:[1.5,1.7,2,2.5,3],CCoSp:[1.7,2,2.5,3,3.5]};
+const SOVST=[1.5,1.8,2.6,3.3,3.9],SOVCH=3,LVL=['B','1','2','3','4'];
+const FAC={wsp:['Women short programme',1.33],wfs:['Women free skating',2.67],msp:['Men short programme',1.67],mfs:['Men free skating',3.33]};
+const PCSN=[['co','Composition'],['pr','Presentation'],['sk','Skating skills']];
+const num=(v,d)=>typeof v=='number'&&isFinite(v)?v:d;
+const r2=x=>Math.round(x*100)/100,f2=x=>r2(x).toFixed(2);
+const goeOf=h=>Math.max(-5,Math.min(5,Math.round(num(h.goe,5)))),lvlOf=h=>Math.max(0,Math.min(4,Math.round(num(h.lvl,4))));
+function jumpBV(sg){const e=EL[sg.el];if(sg.el=='euler')return .5;if(sg.el=='waltz')return 0;return(SOVJ[e.s]||[])[Math.min(4,sg.n||1)-1]||0}
+const jumpCode=sg=>sg.el=='euler'?'1Eu':sg.el=='waltz'?'W':(sg.n||1)+EL[sg.el].s;
+const spinCode=sg=>sname({parts:sparts(sg)});
+const sc0=()=>seq.score||(seq.score={});
+/* the scored elements: jumps (up to three in a row make a combination), spins, then your own step and choreo sequences */
+function scoreRows(){
+  const R=[];let cur=null;
+  seq.segs.forEach((sg,i)=>{
+    const e=EL[sg.el];
+    if(e&&e.jump){
+      const prev=seq.segs[i-1];
+      if(cur&&prev&&EL[prev.el]&&EL[prev.el].jump&&cur.segs.length<3){cur.segs.push(sg);cur.parts.push(jumpBV(sg))}
+      else{cur={k:'j',h:sg,segs:[sg],parts:[jumpBV(sg)],i};R.push(cur)}
+      return;
+    }
+    cur=null;
+    if(e&&e.spin){const c=spinCode(sg);R.push({k:'p',h:sg,i,c,tab:SOVP[c]||SOVP.USp})}
+  });
+  (sc0().extra||[]).forEach((x,j)=>R.push(x.t=='ChSq'?{k:'c',h:x,j}:{k:'s',h:x,j}));
+  return R.map(r=>{
+    const h=r.h,g=goeOf(h);let code,bv0,gb;
+    if(r.k=='j'){code=r.segs.map(jumpCode).join('+');bv0=r.parts.reduce((a,b)=>a+b,0);gb=Math.max(...r.parts)}
+    else if(r.k=='p'){code=r.c+LVL[lvlOf(h)];bv0=r.tab[lvlOf(h)];gb=bv0}
+    else if(r.k=='s'){code='StSq'+LVL[lvlOf(h)];bv0=SOVST[lvlOf(h)];gb=bv0}
+    else{code='ChSq1';bv0=SOVCH;gb=bv0}
+    const ov=typeof h.bvo=='number'&&isFinite(h.bvo)&&h.bvo>=0,bv=ov?h.bvo:bv0;
+    // GOE is worth 10% of the base value per step; a combination's comes from its most difficult jump
+    const goeV=r2((bv0?bv*gb/bv0:bv)*.1*g);
+    return{...r,code,bv0,bv,ov,g,goeV,sc:r2(bv+goeV)};
+  });
+}
+function pcsOf(){
+  const sc=sc0(),p=sc.pcs||{},v=PCSN.map(([k])=>Math.max(0,Math.min(10,num(p[k],10))));
+  const fk=FAC[sc.fac]?sc.fac:sc.fac=='c'?'c':'wfs',f=fk=='c'?Math.max(0,num(sc.facv,1)):FAC[fk][1];
+  return{v,fk,f,sum:r2(v.reduce((a,b)=>a+b,0)*f)};
+}
+function renderScore(){
+  if(!$('score').open)return;
+  const R=scoreRows(),P=pcsOf(),tes=r2(R.reduce((a,r)=>a+r.sc,0));
+  const lsel=(id,h)=>`<select data-sl="${id}" aria-label="Level">${LVL.map((l,k)=>`<option value="${k}"${k==lvlOf(h)?' selected':''}>${l=='B'?'Base':'Level '+l}</option>`).join('')}</select>`;
+  const rows=R.map((r,n)=>{const id=r.k=='s'||r.k=='c'?'x'+r.j:'s'+r.i;
+    const what=r.k=='j'?(r.segs.length>1?'Jump combination':EL[r.h.el].n):r.k=='p'?'Spin':r.k=='s'?'Step sequence':'Choreographic sequence';
+    return`<tr><td class="n">${n+1}</td><td><b>${esc(r.code)}</b><span class="sub">${what}${r.k=='j'||r.k=='p'?` · item ${r.i+1}`:''}</span></td>`+
+      `<td>${r.k=='p'||r.k=='s'?lsel(id,r.h):''}</td>`+
+      `<td class="n"><input type="number" min="0" max="40" step="0.01" data-sb="${id}" value="${f2(r.bv)}" aria-label="Base value of ${esc(r.code)}">${r.ov?`<button class="ov" data-sr="${id}" title="Back to ${f2(r.bv0)} from the Scale of Values" aria-label="Reset base value">↺</button>`:''}</td>`+
+      `<td><select data-sg="${id}" aria-label="GOE">${[5,4,3,2,1,0,-1,-2,-3,-4,-5].map(g=>`<option value="${g}"${g==r.g?' selected':''}>${g>0?'+':''}${g}</option>`).join('')}</select></td>`+
+      `<td class="n">${r.goeV>=0?'+':''}${f2(r.goeV)}</td><td class="n"><b>${f2(r.sc)}</b></td>`+
+      `<td>${r.k=='s'||r.k=='c'?`<button class="x" data-sx="${r.j}" aria-label="Remove ${esc(r.code)}">×</button>`:''}</td></tr>`}).join('');
+  const fo=Object.entries(FAC).map(([k,[n,f]])=>`<option value="${k}"${k==P.fk?' selected':''}>${n} · ${f}</option>`).join('')+`<option value="c"${P.fk=='c'?' selected':''}>Custom</option>`;
+  $('score-body').innerHTML=`<h3>Elements</h3>`+(R.length?`<table class="sc"><thead><tr><th class="n">#</th><th>Element</th><th>Level</th><th class="n">Base value</th><th>GOE</th><th class="n">GOE value</th><th class="n">Score</th><th></th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td></td><td colspan="5">Technical elements</td><td class="n">${f2(tes)}</td><td></td></tr></tfoot></table>`:'<p>No jumps or spins in this sequence yet.</p>')+
+    `<div class="flex"><button id="sx-st">+ Step sequence</button><button id="sx-ch">+ Choreo sequence</button></div>`+
+    `<h3>Programme components</h3><table class="sc"><tbody>${PCSN.map(([k,n],j)=>`<tr><td>${n}</td><td class="n"><input type="number" min="0.25" max="10" step="0.25" data-pc="${k}" value="${f2(P.v[j])}" aria-label="${n}"></td></tr>`).join('')}`+
+    `<tr><td>Factor</td><td class="n"><select id="sf-k" aria-label="Factor">${fo}</select>${P.fk=='c'?` <input type="number" id="sf-v" min="0" max="5" step="0.01" value="${f2(P.f)}" aria-label="Custom factor">`:''}</td></tr></tbody>`+
+    `<tfoot><tr><td>Components (${f2(P.v.reduce((a,b)=>a+b,0))} × ${P.f})</td><td class="n">${f2(P.sum)}</td></tr><tr><td>Total</td><td class="n" style="font-size:20px">${f2(tes+P.sum)}</td></tr></tfoot></table>`+
+    `<p style="margin-top:10px">Not included: deductions, the second-half jump bonus, and rules on repeated jumps or how many elements are allowed.</p>`;
+}
+// the object a score row's marks live on: the jump or spin segment, or one of your own sequence rows
+const scoreHost=id=>id[0]=='s'?seq.segs[+id.slice(1)]:(sc0().extra||[])[+id.slice(1)];
+
 /* ---------- names ---------- */
 function elName(sg,long){
   const e=EL[sg.el];
@@ -927,16 +1025,16 @@ function render(){
   for(const[id,on]of[['nj-a',!jcw],['nj-c',jcw],['ns-a',!scw],['ns-c',scw]])$(id).setAttribute('aria-pressed',on);
   // the arrow before item j is an insert point; it turns red, with the reason showing, when item j doesn't follow
   const arw=j=>{const w=why(B[j]),lb=j==B.length?'Add at the end':`Insert ${btw(j)}`;
-    return`<span class="aw"><button class="arr${ins===j?' on':''}${w?' bad':''}" data-ins="${j}" aria-label="${esc(lb+(w?'. '+w:''))}" aria-pressed="${ins===j}" title="${esc(lb)}"><svg viewBox="0 0 10 16" width="9" height="14" aria-hidden="true"><path d="M2.5 2.5l5 5.5-5 5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>${w?`<span class="why" aria-hidden="true">${esc(w)}</span>`:''}</span>`};
+    return`<span class="aw"><button class="arr${ins===j?' on':''}${w?' bad':''}" data-ins="${j}" aria-label="${esc(lb+(w?'. '+w:''))}" aria-pressed="${ins===j}" title="${esc(lb)}"><svg viewBox="0 0 10 16" width="9" height="14" aria-hidden="true"><path d="M2.5 2.5l5 5.5-5 5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>${w?`<span class="why" aria-hidden="true">${esc(w)}</span>`:''}`};
   // every element but the start edge can be removed from the list
-  const rmb=b=>b.sg.el?`<button class="rm" data-rm="${b.i}" aria-label="Remove item ${b.i+1}, ${esc(b.ip?'In place':elName(b.sg))}" title="Remove">×</button>`:'';
+  const rmb=b=>b.sg.el?`<button class="rm" data-rm="${b.i}" aria-label="Remove item ${b.i+1}, ${esc(b.ip?'In place':elName(b.sg))}" title="Remove"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>`:'';
   const pli=k=>{const i=k=='open'?-1:B.length,o=seq[k];return`<li>${i<0?'':arw(i)}<button data-i="${i}" class="${i==sel?'on':''}">${POSE[k]} · ${fmt(poseD(k))} s${o&&o.note?`<span class="nt" title="${esc(o.note)}" aria-label="Has a note">✎</span>`:''}</button></li>`};
-  $('list').innerHTML=pli('open')+B.map(b=>b.ip?`<li>${arw(b.i)}<span class="iw"><button data-i="${b.i}" class="${b.i==sel?'on':''}">In place · ${fmt(ipD(b.sg))} s${b.sg.note?`<span class="nt" title="${esc(b.sg.note)}" aria-label="Has a note">✎</span>`:''}</button>${rmb(b)}</span></li>`:
-    `<li>${arw(b.i)}<span class="iw"><button data-i="${b.i}" class="${b.i==sel?'on':''}">${b.sg.el?esc(elName(b.sg))+' →':''}<b style="color:${fcol(b.st.foot)}">${code(b.st)}</b>${info(b.i).lean>50?'<span class="st">steep</span>':''}${b.sg.note?`<span class="nt" title="${esc(b.sg.note)}" aria-label="Has a note">✎</span>`:''}</button>${rmb(b)}</span></li>`).join('')+pli('close');
-  $('list').classList.toggle('has-bad',B.some(b=>why(b)));
+  $('list').innerHTML=pli('open')+B.map(b=>b.ip?`<li>${arw(b.i)}<span class="iw del"><button data-i="${b.i}" class="${b.i==sel?'on':''}">In place · ${fmt(ipD(b.sg))} s${b.sg.note?`<span class="nt" title="${esc(b.sg.note)}" aria-label="Has a note">✎</span>`:''}</button>${rmb(b)}</span></li>`:
+    `<li>${arw(b.i)}<span class="iw${b.sg.el?' del':''}"><button data-i="${b.i}" class="${b.i==sel?'on':''}">${b.sg.el?esc(elName(b.sg))+' →':''}<b style="color:${fcol(b.st.foot)}">${code(b.st)}</b>${info(b.i).lean>50?'<span class="st">steep</span>':''}${b.sg.note?`<span class="nt" title="${esc(b.sg.note)}" aria-label="Has a note">✎</span>`:''}</button>${rmb(b)}</span></li>`).join('')+pli('close');
   $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
   for(const[id,k]of[['prog-title','title'],['prog-notes','notes']])if(document.activeElement!==$(id))$(id).value=seq[k]||'';
   renderSel(B);
+  renderScore();
   renderSaved();
   renderMusic();
   store();
@@ -1013,6 +1111,14 @@ const poseLine=k=>`${POSE[k]} ${fmt(poseD(k))} s`+nl(seq[k]&&seq[k].note);
 const asText=()=>(seq.title?seq.title+'\n':'')+(seq.notes?seq.notes+'\n\n':seq.title?'\n':'')+[poseLine('open'),...build(seq).map(b=>b.ip?elName(b.sg)+nl(b.sg.note):(b.sg.el?elName(b.sg,1)+' → ':'')+`${code(b.st)} `+(isStr(b.sg)?`${fmt(b.sg.len||5)} m straight`:`${fmt(b.sg.r)} m / ${b.sg.a}°`)+` / ${fmt(spd(b.sg))} m/s`+nl(b.sg.note)),poseLine('close')].join('\n')+'\n'+totals(null);
 
 /* ---------- print: a light, static page with the whole rink, numbered edges and a table ---------- */
+function printScore(){
+  const R=scoreRows(),P=pcsOf(),tes=r2(R.reduce((a,r)=>a+r.sc,0));
+  return`<h2 class="ps">Scoring</h2><table><thead><tr><th>#</th><th>Element</th><th>Base value</th><th>GOE</th><th>GOE value</th><th>Score</th></tr></thead><tbody>`+
+    R.map((r,n)=>`<tr><td class="n">${n+1}</td><td>${esc(r.code)}</td><td class="n">${f2(r.bv)}</td><td class="n">${r.g>0?'+':''}${r.g}</td><td class="n">${f2(r.goeV)}</td><td class="n">${f2(r.sc)}</td></tr>`).join('')+
+    `<tr><td></td><td colspan="4"><b>Technical elements</b></td><td class="n"><b>${f2(tes)}</b></td></tr>`+
+    PCSN.map(([,n],j)=>`<tr><td></td><td colspan="4">${n}</td><td class="n">${f2(P.v[j])}</td></tr>`).join('')+
+    `<tr><td></td><td colspan="4"><b>Components</b> (× ${P.f})</td><td class="n"><b>${f2(P.sum)}</b></td></tr><tr><td></td><td colspan="4"><b>Total</b></td><td class="n"><b>${f2(tes+P.sum)}</b></td></tr></tbody></table>`;
+}
 function buildPrint(){
   PRN=1;const B=draw(),art=svg.innerHTML;PRN=0;draw();
   const starts=B.map(b=>{const q=TL.P.find(p=>p.i==b.i);return q?q.t0:0}),mu=seq.music;
@@ -1026,7 +1132,7 @@ function buildPrint(){
   $('printout').innerHTML=`<h1>${esc(seq.title||'Untitled programme')}</h1><p class="meta">Ice Mage · ${day} · ${totals(null)}${mu?` · music: ${esc(mu.name)} from ${mmss(mstart())}`:''}</p>`+
     (seq.notes?`<p class="pn">${esc(seq.notes)}</p>`:'')+
     `<svg viewBox="-34 -18 68 34" xmlns="http://www.w3.org/2000/svg"${OPT.dashes?' class="dash"':''}>${art}</svg>`+
-    `<table><thead><tr><th>#</th><th>Element</th><th>Edge</th><th>Shape</th><th>Speed</th><th>Starts</th>${mu?'<th>Music</th>':''}<th>Notes</th></tr></thead><tbody>${rows}</tbody></table>`;
+    `<table><thead><tr><th>#</th><th>Element</th><th>Edge</th><th>Shape</th><th>Speed</th><th>Starts</th>${mu?'<th>Music</th>':''}<th>Notes</th></tr></thead><tbody>${rows}</tbody></table>`+printScore();
 }
 
 /* ---------- events ---------- */
@@ -1150,6 +1256,28 @@ for(const[id,k]of[['prog-title','title'],['prog-notes','notes']]){
   $(id).addEventListener('change',()=>{txtEd=false;render()});
 }
 $('export').onclick=exportVideo;
+const SD=$('score');
+$('score-btn').onclick=()=>{setPlay(false);SD.showModal();renderScore()};
+$('score-x').onclick=()=>SD.close();
+SD.addEventListener('click',e=>{
+  const t=e.target;
+  if(t===SD){const r=SD.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)SD.close();return}
+  const b=t.closest('button');if(!b)return;
+  if(b.id=='sx-st'||b.id=='sx-ch'){commit();const sc=sc0();(sc.extra=sc.extra||[]).push(b.id=='sx-st'?{t:'StSq'}:{t:'ChSq'});render();return}
+  if(b.dataset.sx!=null){commit();sc0().extra.splice(+b.dataset.sx,1);render();return}
+  if(b.dataset.sr){commit();delete scoreHost(b.dataset.sr).bvo;render()}
+});
+SD.addEventListener('change',e=>{
+  const t=e.target,d=t.dataset,v=+t.value;
+  if(d.sl){commit();scoreHost(d.sl).lvl=v;delete scoreHost(d.sl).bvo}
+  else if(d.sg){commit();scoreHost(d.sg).goe=v}
+  else if(d.sb){if(!(v>=0&&v<=40)){renderScore();return}commit();scoreHost(d.sb).bvo=r2(v)}
+  else if(d.pc){if(!(v>=0&&v<=10)){renderScore();return}commit();const sc=sc0();(sc.pcs=sc.pcs||{})[d.pc]=r2(v)}
+  else if(t.id=='sf-k'){commit();sc0().fac=t.value}
+  else if(t.id=='sf-v'){if(!(v>=0&&v<=5)){renderScore();return}commit();sc0().facv=r2(v)}
+  else return;
+  render();
+});
 const HB=$('help-btn'),HD=$('help');
 HB.onclick=()=>{HB.classList.remove('flash');HD.showModal()};
 $('help-x').onclick=()=>HD.close();
@@ -1187,7 +1315,7 @@ addEventListener('keydown',e=>{
   if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&document.activeElement.type!='range')return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'){e.preventDefault();e.shiftKey?doRedo():doUndo()}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='y'){e.preventDefault();doRedo()}
-  else if(e.key=='Escape'&&ins!=null&&!$('help').open){ins=null;render()}
+  else if(e.key=='Escape'&&ins!=null&&!$('help').open&&!$('score').open){ins=null;render()}
   // left and right arrows step through the elements, poses included, unless a field or slider has the keys
   else if((e.key=='ArrowLeft'||e.key=='ArrowRight')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){
     const n=e.key=='ArrowLeft'?sel-1:sel+1;
