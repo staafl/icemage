@@ -351,6 +351,8 @@ const EL={
   twofs:{n:'Two-foot spin',s:'2FSp',g:'e',ip:1,dd:3,rot:3,hide:1},
   /* a curve on either foot that bends left or right: cv is the way it bends, foot the foot it's on */
   curve:{n:'Curve',s:'Cv',g:'e',curve:1},
+  /* an override: carry on from here on whatever edge you pick (sg.set, e.g. 'RBO'); unset keeps the current edge */
+  setedge:{n:'Set edge',s:'SetE',g:'e',set:1},
   /* small jumps: take off from any edge; land: chosen landing edge (default: other foot, forward outside) */
   bfly:{n:'Butterfly',s:'Bfly',g:'e',jump:1,misc:1},
   splj:{n:'Split jump',s:'SplJ',g:'e',jump:1,misc:1},
@@ -528,6 +530,7 @@ const fcol=f=>f=='L'?'var(--lf)':'var(--rf)';
 
 function apply(st,sg){
   const e=EL[sg.el], n={...st};
+  if(e.set)return /^[LR][FB][OI]$/.test(sg.set||'')?sc(sg.set):n;
   if(e.misc)return sc(/^[LR][FB][OI]$/.test(sg.land||'')?sg.land:FLIP[st.foot]+(e.dl||'FO'));
   if(e.jump)return sc(mc(e.land,sg.cw));
   if(e.spin)return sc(mc('RBO',sg.cw));
@@ -1090,7 +1093,7 @@ function render(){
   $('now-code').style.color=fcol(end.foot);
   $('now-desc').textContent=desc(end);
   // Misc: edges first, then held moves (if shown), small jumps last
-  const ME=['change','straight','curve','inplace','pivot','tstep','twofs','tstop','se','ib','spi','hb','cant','lng','std','drg','bspi','lib','chl','tpt','swr','ks','bfly','splj','stgj','bh','hflip','hlz','hlo','fleaf','mz','rspl','bj','tj','bflip','rasp','cart'];
+  const ME=['change','straight','curve','setedge','inplace','pivot','tstep','twofs','tstop','se','ib','spi','hb','cant','lng','std','drg','bspi','lib','chl','tpt','swr','ks','bfly','splj','stgj','bh','hflip','hlz','hlo','fleaf','mz','rspl','bj','tj','bflip','rasp','cart'];
   for(const gr of['t','s','e'])
     $('g-'+gr).innerHTML=(gr=='e'?ME.map(k=>[k,EL[k]]):Object.entries(EL).filter(([,e])=>e.g==gr)).filter(([k,e])=>shown(k,e)).map(([k,e])=>`<button data-el="${k}"${e.ip?'':off}><b>${e.n} (${e.s})</b><span>${e.ip?'stays on '+code(end):'→ '+code(apply(end,{el:k,rot:k=='twizzle'?1:0}))}</span></button>`).join('');
   const jcw=seq.nj=='cw',scw=seq.ns=='cw';
@@ -1154,6 +1157,8 @@ function renderSel(B){
   }
   const e=EL[sg.el]||{};
   const pb=(id,on,t)=>`<button id="${id}" aria-pressed="${on}">${t}</button>`,bnd=b.s>0?'L':'R';
+  const pk=(w,lb)=>`<div class="row"><label>${lb}</label><span class="flex" style="grid-column:span 2;gap:6px"><span class="seg sm">${pb(w+'-f-L',b.st.foot=='L','L')}${pb(w+'-f-R',b.st.foot=='R','R')}</span><span class="seg sm">${pb(w+'-d-F',b.st.dir=='F','Fwd')}${pb(w+'-d-B',b.st.dir=='B','Back')}</span><span class="seg sm">${pb(w+'-e-O',b.st.edge=='O','Out')}${pb(w+'-e-I',b.st.edge=='I','In')}</span></span></div>`;
+  if(e.set)h+=pk('ms','Carry on as')+`<p class="sub">An override: the edges before don't have to lead here.</p>`;
   if(e.misc)h+=`<div class="row"><label>Lands on</label><span class="flex" style="grid-column:span 2;gap:6px"><span class="seg sm">${pb('ml-f-L',b.st.foot=='L','L')}${pb('ml-f-R',b.st.foot=='R','R')}</span><span class="seg sm">${pb('ml-d-F',b.st.dir=='F','Fwd')}${pb('ml-d-B',b.st.dir=='B','Back')}</span><span class="seg sm">${pb('ml-e-O',b.st.edge=='O','Out')}${pb('ml-e-I',b.st.edge=='I','In')}</span></span></div>`;
   if(e.curve)h+=`<div class="row"><label>Foot</label><span class="seg sm" style="grid-column:span 2">${pb('mc-f-L',b.st.foot=='L','Left')}${pb('mc-f-R',b.st.foot=='R','Right')}</span></div>`;
   if(e.curve||e.straight)h+=`<div class="row"><label>${e.curve?'Bends':'Ends bending'}</label><span class="seg sm" style="grid-column:span 2">${pb('mc-c-L',bnd=='L','↶ Left')}${pb('mc-c-R',bnd=='R','↷ Right')}</span></div>`;
@@ -1252,9 +1257,9 @@ document.querySelector('.panel').addEventListener('click',e=>{
   const id=t.id;
   if(id=='ns-f'){if(seq.nf)delete seq.nf;else seq.nf=true;render();return}
   if(id=='sel-fly'){commit();const g=seq.segs[sel];if(g.fly)delete g.fly;else g.fly=true;render();return}
-  if(/^m[lc]-[fdec]-[LRFBOI]$/.test(id)){
+  if(/^m[lcs]-[fdec]-[LRFBOI]$/.test(id)){
     commit();const g=seq.segs[sel],[,w,v]=id.split('-'),st=build(seq)[sel].st;
-    if(id[1]=='l'){const c=code(st).split('');c['fde'.indexOf(w)]=v;g.land=c.join('')}
+    if(id[1]=='l'||id[1]=='s'){const c=code(st).split('');c['fde'.indexOf(w)]=v;g[id[1]=='l'?'land':'set']=c.join('')}
     else if(w=='f')g.foot=v;else g.cv=v;
     render();return;
   }
