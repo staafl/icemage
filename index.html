@@ -307,6 +307,7 @@ details.sec[open]{padding-bottom:14px}
   <ul class="hl">
     <li><i class="sw" style="color:var(--lf)"></i>Left foot <i class="sw" style="color:var(--rf);margin-left:14px"></i>Right foot</li>
     <li><svg class="ico" viewBox="-1 -1 2 2" aria-hidden="true"><path d="M.8 0L-.6 .6L-.6 -.6Z" fill="var(--ice)" stroke="var(--ink)" stroke-width=".18" stroke-linejoin="round"/></svg>Hollow arrow: outside edge · <svg class="ico" viewBox="-1 -1 2 2" aria-hidden="true"><path d="M.8 0L-.6 .6L-.6 -.6Z" fill="var(--ink)" stroke="var(--ink)" stroke-width=".18" stroke-linejoin="round"/></svg>filled arrow: inside edge<span id="key-edge"></span></li>
+    <li><svg class="ico" viewBox="-1 -1 2 2" aria-hidden="true"><path d="M.8 0L-.4 .6L-.4 -.6Z" fill="var(--ice)" stroke="var(--ink)" stroke-width=".18" stroke-linejoin="round"/></svg>Single base: forward · <svg class="ico" viewBox="-1 -1 2 2" aria-hidden="true"><path d="M.8 0L-.4 .6L-.4 -.6Z" fill="var(--ice)" stroke="var(--ink)" stroke-width=".18" stroke-linejoin="round"/><path d="M-.8 .6L-.8 -.6" stroke="var(--ink)" stroke-width=".18" stroke-linecap="round"/></svg>double base: backward</li>
     <li>Dotted line: in the air · dot at take-off: toe pick · ↻ clockwise rotation</li>
     <li>IP in a circle: in-place choreography</li>
     <li>Arrow on the skater: the way they face</li>
@@ -708,6 +709,8 @@ function draw(){
     // travel arrow
     const t=[Math.cos(b.hm),Math.sin(b.hm)],n=[-t[1],t[0]],a=fs*.55,m=b.mid;
     g+=`<path class="arw" stroke="${c}" fill="${b.st.edge=='I'?c:'var(--ice)'}" d="M${P(add(m,t,a))}L${P(add(add(m,t,-a),n,a*.75))}L${P(add(add(m,t,-a),n,-a*.75))}Z"/>`;
+    // back edges: a second base line behind the arrow
+    if(b.st.dir=='B'){const q=add(m,t,-a*1.5);g+=`<path class="arw" stroke="${c}" fill="none" d="M${P(add(q,n,a*.75))}L${P(add(q,n,-a*.75))}"/>`}
     // edge label, outside the curve
     const ox=m[0]-b.cx,oy=m[1]-b.cy,ol=Math.hypot(ox,oy)||1,lp=[m[0]+ox/ol*fs*1.05,m[1]+oy/ol*fs*1.05];
     const et=OPT.labels?(PRN?'#'+(i+1)+' ':'')+code(b.st):PRN?'#'+(i+1):'';
