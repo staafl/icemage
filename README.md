@@ -26,7 +26,8 @@ Ice Mage is a figure skating planner. You build a practice sequence one element 
 2. Pick the next element from **Next element**. The new edge appears on the rink.
 3. Click any edge on the rink, or any item in the element list, to adjust it in **Edit current element**. The ← and → keys step through the elements when you're not typing in a field.
 4. **Settings** also holds the edge labels and dashes, the music and your saved sequences. The panel's sections open and close, and stay as you left them.
-5. Press **Play** to watch the sequence. Drag the scrubber to move through it. The rink and player stay in view while you scroll, and on wide screens the side panel scrolls on its own.
+5. The **?** button at the end of the top row opens help: what the colours, arrows and symbols on the rink mean, and the mouse and keyboard controls.
+6. Press **Play** to watch the sequence. Drag the scrubber to move through it. The rink and player stay in view while you scroll, and on wide screens the side panel scrolls on its own.
 
 **Save**, under **Settings**, keeps a copy under the programme title; saving again with the same title updates it. Your current sequence and any sequences you save are kept in your browser only. Music files are played locally and never uploaded, so after a reload you add the file again (its start point is remembered). A shared link carries the sequence itself, plus the music's name and start point but not the file.
 

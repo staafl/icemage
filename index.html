@@ -17,7 +17,6 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-se
 .band{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
 header{padding-block:10px 14px;display:flex;flex-wrap:wrap;align-items:end;gap:6px 24px}
 h1{font:700 clamp(30px,4vw,44px)/1.05 "Space Grotesk",system-ui,sans-serif;margin:0}
-header p{margin:0;color:var(--mut);max-width:60ch}
 h2{font:700 18px/1.2 "Space Grotesk",system-ui,sans-serif;margin:22px 0 10px}
 main{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto auto 1fr;column-gap:24px;padding-top:6px;padding-bottom:40px;max-width:1500px}
 .tools,.stick,main>section{grid-column:1}
@@ -84,7 +83,7 @@ textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
   :root,:root[data-theme]{color-scheme:light}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{background:#fff;color:#000;font-size:10.5pt}
-  main{display:none}
+  main,dialog{display:none}
   #printout{display:block}
 }
 #printout h1{font-size:24pt;margin:0 0 2pt}
@@ -99,7 +98,6 @@ textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #printout td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 #printout td.nt{white-space:pre-wrap}
 #totals{margin:14px 2px 0;font-weight:600;font-variant-numeric:tabular-nums}
-.key{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--mut);font-size:14px;margin:10px 2px 0}
 .sw{display:inline-block;width:26px;height:0;border-top:4px solid;vertical-align:middle;margin-right:6px}
 #warn,.warn{color:var(--acc);font-weight:600;margin:8px 2px 0}
 #warn:empty,.warn:empty{display:none}
@@ -133,6 +131,22 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
 .saved button{min-height:40px;padding:6px 10px;font-size:14px}
 .flex{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .note{font-size:13px;color:var(--mut);margin:8px 2px 0}
+.qm{width:44px;padding:0;border-radius:50%;font:700 20px/1 "Space Grotesk",system-ui,sans-serif}
+/* the help button pulses a few times when the page opens, so people find it */
+@keyframes qm-flash{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 6px var(--acc);background:var(--acc);color:#fff;border-color:var(--acc)}}
+.qm.flash{animation:qm-flash .8s ease-in-out 3}
+@media(prefers-reduced-motion:reduce){.qm.flash{animation:none;box-shadow:0 0 0 3px var(--acc)}}
+dialog#help{max-width:min(560px,calc(100vw - 32px));width:100%;max-height:calc(100vh - 48px);overflow:auto;padding:6px 24px 22px;border:0;border-radius:18px;background:var(--card);color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.35)}
+dialog#help::backdrop{background:rgba(6,34,46,.55)}
+#help .hd{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#help .hd h2{font-size:26px;margin:16px 0 4px}
+#help .hd button{width:44px;padding:0;font-size:24px;line-height:1}
+#help p{color:var(--mut);margin:0 0 6px}
+#help h3{font:700 16px/1.2 "Space Grotesk",system-ui,sans-serif;margin:18px 0 8px}
+.hl{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:15px}
+.hl li{line-height:1.4}
+.ico{width:16px;height:16px;vertical-align:-3px;margin-right:6px}
+kbd{font:600 13px Inter,system-ui,sans-serif;border:1.5px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:0 6px;background:var(--soft)}
 details.sec{border-top:1px solid var(--line)}
 details.sec:first-child{border-top:0}
 details.sec>summary{list-style:none;cursor:pointer;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:16px 0 14px;font:700 18px/1.2 "Space Grotesk",system-ui,sans-serif;border-radius:8px}
@@ -157,6 +171,7 @@ details.sec[open]{padding-bottom:14px}
       <button id="print" title="Print the rink and element list, or save as PDF">Print</button>
       <button id="export" title="Record the playback, with music if loaded, as a video file">Export video</button>
       <select id="ex" aria-label="Load an example routine"></select>
+      <button id="help-btn" class="qm" aria-haspopup="dialog" title="Help: what the rink shows and how to use Ice Mage" aria-label="Help">?</button>
     </div>
     <div id="share-box" hidden><input type="text" id="share-url" readonly aria-label="Link to this sequence"><button id="share-copy">Copy link</button><button id="copy">Copy as text</button><span class="sub" id="share-msg" role="status"></span></div>
   </div>
@@ -173,14 +188,6 @@ details.sec[open]{padding-bottom:14px}
   </div>
   <section>
     <p id="warn"></p>
-    <div class="key">
-      <span><i class="sw" style="color:var(--lf)"></i>Left foot</span>
-      <span><i class="sw" style="color:var(--rf)"></i>Right foot</span>
-      <span id="key-edge"></span>
-      <span>Dotted: in the air · dot at take-off: toe pick · ↻ clockwise</span>
-      <span>Arrow on the skater: way they face</span>
-      <span>Click an edge to edit it · drag the ice to move the start</span>
-    </div>
     <p id="totals" aria-live="off"></p>
     <ol id="list"></ol>
     <p class="note" id="sample-note">Example sequence loaded: change it, or press Clear to start your own. Turn points are drawn larger than life so they stay visible.</p>
@@ -189,7 +196,6 @@ details.sec[open]{padding-bottom:14px}
   <div class="side">
   <header>
     <h1>Ice Mage</h1>
-    <p>Figure skating choreography planner. Add turns, steps, jumps and spins one at a time, shape each edge on the ice, then play it back.</p>
   </header>
   <aside class="panel">
     <details class="sec" id="d-set"><summary>Settings<span class="sum" id="set-sum"></span></summary>
@@ -234,6 +240,26 @@ details.sec[open]{padding-bottom:14px}
   </aside>
   </div>
 </main>
+<dialog id="help" aria-labelledby="help-h">
+  <div class="hd"><h2 id="help-h">Ice Mage</h2><button id="help-x" aria-label="Close help">×</button></div>
+  <p>Figure skating choreography planner. Add turns, steps, jumps and spins one at a time, shape each edge on the ice, then play it back.</p>
+  <h3>Reading the rink</h3>
+  <ul class="hl">
+    <li><i class="sw" style="color:var(--lf)"></i>Left foot <i class="sw" style="color:var(--rf);margin-left:14px"></i>Right foot</li>
+    <li><svg class="ico" viewBox="-1 -1 2 2" aria-hidden="true"><path d="M.8 0L-.6 .6L-.6 -.6Z" fill="var(--ice)" stroke="var(--ink)" stroke-width=".18" stroke-linejoin="round"/></svg>Hollow arrow: outside edge · <svg class="ico" viewBox="-1 -1 2 2" aria-hidden="true"><path d="M.8 0L-.6 .6L-.6 -.6Z" fill="var(--ink)" stroke="var(--ink)" stroke-width=".18" stroke-linejoin="round"/></svg>filled arrow: inside edge<span id="key-edge"></span></li>
+    <li>Dotted line: in the air · dot at take-off: toe pick · ↻ clockwise rotation</li>
+    <li>IP in a circle: in-place choreography</li>
+    <li>Arrow on the skater: the way they face</li>
+    <li>Turn points are drawn larger than life so they stay visible</li>
+  </ul>
+  <h3>Controls</h3>
+  <ul class="hl">
+    <li>Click an edge on the rink, or an item in the element list, to edit it</li>
+    <li>Drag the ice to move the start point</li>
+    <li><kbd>←</kbd> <kbd>→</kbd> step through the elements · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo</li>
+    <li>Drop an audio file on the rink to play music with the preview</li>
+  </ul>
+</dialog>
 <section id="printout"></section>
 
 <script>
@@ -1079,6 +1105,12 @@ for(const[id,k]of[['prog-title','title'],['prog-notes','notes']]){
   $(id).addEventListener('change',()=>{txtEd=false;render()});
 }
 $('export').onclick=exportVideo;
+const HB=$('help-btn'),HD=$('help');
+HB.onclick=()=>{HB.classList.remove('flash');HD.showModal()};
+$('help-x').onclick=()=>HD.close();
+// a click on the backdrop, outside the dialog box, closes it
+HD.addEventListener('click',e=>{if(e.target!==HD)return;const r=HD.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)HD.close()});
+HB.classList.add('flash');setTimeout(()=>HB.classList.remove('flash'),2600);
 $('rec-cancel').onclick=()=>{if(REC){stopRec(true);setPlay(false)}};
 $('print').onclick=()=>{setPlay(false);buildPrint();print()};
 addEventListener('beforeprint',buildPrint);
@@ -1105,7 +1137,7 @@ addEventListener('keydown',e=>{
 });
 function renderOpt(){
   $('o-lbl').setAttribute('aria-pressed',OPT.labels);$('o-dash').setAttribute('aria-pressed',OPT.dashes);
-  $('key-edge').textContent='Hollow arrow: outside edge · filled arrow: inside edge'+(OPT.dashes?' · dashed line: inside edge':'');
+  $('key-edge').textContent=OPT.dashes?' · dashed line: inside edge':'';
 }
 for(const[id,k]of[['o-lbl','labels'],['o-dash','dashes']])$(id).onclick=()=>{OPT[k]=!OPT[k];try{localStorage.setItem('skate-view-v1',JSON.stringify(OPT))}catch(e){}renderOpt();draw()};
 renderOpt();
