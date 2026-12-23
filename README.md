@@ -14,7 +14,7 @@ Ice Mage is a figure skating planner. You build a practice sequence one element 
 - **Shaping:** set each edge's radius, length and speed. Ice Mage shows how far and how long each edge is, and how much lean it needs.
 - **Playback:** play the sequence back with a skater marker that shows which way you face, with programme time and distance. The poses play too, and the clock shows which one you're in.
 - **Music:** drop an audio file on the rink, or choose one under **Settings**, and set where in the track the sequence starts. The opening pose begins at that point. The music plays, pauses, seeks and changes speed with the preview.
-- **Sharing:** **Share** copies a link that opens your sequence for anyone. **Clear** removes everything after the start edge.
+- **Sharing:** **Share** copies a link that opens your sequence for anyone, and shows it with **Copy link** and **Copy as text**; click **Share** again to close it. **Clear** removes everything after the start edge.
 - **Notes:** add a note to any element, plus a title and notes for the whole programme under **Settings**. Notes are saved, shared and copied with the sequence.
 - **Printing:** **Print** gives a one-sheet layout (A4 portrait) with the whole rink, edges numbered #1, #2… and a table of every element with its programme time, music time and notes. Choose *Save as PDF* in the print dialog for a file.
 - **Video:** **Export video** records the playback, with the music if a track is loaded, and saves it as an MP4 (or WebM where the browser can't make MP4). Recording runs in real time, so keep the tab open and visible until it finishes.
@@ -22,13 +22,13 @@ Ice Mage is a figure skating planner. You build a practice sequence one element 
 
 ## Using it
 
-1. Under **Settings**, give the programme a title and choose the starting foot, direction, edge and heading. Drag the ice to move the start point.
+1. Under **Settings**, give the programme a title (a new one starts with the date and time) and choose the starting foot, direction, edge and heading. Drag the ice to move the start point.
 2. Pick the next element from **Next element**. The new edge appears on the rink.
 3. Click any edge on the rink, or any item in the element list, to adjust it in **Edit current element**.
 4. **Settings** also holds the edge labels, dashes, whole rink or zoom view, and the music. The panel's sections open and close, and stay as you left them.
 5. Press **Play** to watch the sequence. Drag the scrubber to move through it. The rink and player stay in view while you scroll, and on wide screens the side panel scrolls on its own.
 
-**Save** keeps a copy under the programme title; saving again with the same title updates it. Your current sequence and any sequences you save are kept in your browser only. Music files are played locally and never uploaded, so after a reload you add the file again (its start point is remembered). A shared link carries the sequence itself, plus the music's name and start point but not the file.
+**Save**, under **Settings**, keeps a copy under the programme title; saving again with the same title updates it. Your current sequence and any sequences you save are kept in your browser only. Music files are played locally and never uploaded, so after a reload you add the file again (its start point is remembered). A shared link carries the sequence itself, plus the music's name and start point but not the file.
 
 ## Running it locally
 

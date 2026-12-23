@@ -156,12 +156,12 @@ details.sec[open]{padding-bottom:14px}
       <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
       <button id="redo" title="Redo (Ctrl+Y)">Redo</button>
       <button id="clear" title="Remove everything after the start edge (the poses stay)">Clear</button>
-      <button id="share">Share</button>
+      <button id="share" aria-pressed="false">Share</button>
       <button id="print" title="Print the rink and element list, or save as PDF">Print</button>
       <button id="export" title="Record the playback, with music if loaded, as a video file">Export video</button>
       <select id="ex" aria-label="Load an example routine"></select>
     </div>
-    <div id="share-box" hidden><input type="text" id="share-url" readonly aria-label="Link to this sequence"><button id="share-copy">Copy link</button><span class="sub" id="share-msg" role="status"></span></div>
+    <div id="share-box" hidden><input type="text" id="share-url" readonly aria-label="Link to this sequence"><button id="share-copy">Copy link</button><button id="copy">Copy as text</button><span class="sub" id="share-msg" role="status"></span></div>
   </div>
   <div class="stick">
     <div class="rinkwrap"><svg id="rink" viewBox="-34 -18 68 34" role="img" aria-label="Overhead rink showing the sequence tracing"></svg></div>
@@ -221,6 +221,9 @@ details.sec[open]{padding-bottom:14px}
         <input type="text" id="mus-start-t" inputmode="decimal" aria-label="Music start, minutes:seconds" value="0:00.0">
         <button id="mus-listen">Listen from here</button>
       </div>
+      <div class="grp">Saved sequences</div>
+      <div class="flex"><button id="save" title="Save a copy under the programme title">Save</button><span class="sub" id="save-msg" role="status" style="margin:0"></span></div>
+      <ul class="saved" id="saved"></ul>
     </details>
 
     <details class="sec" id="d-sel"><summary>Edit current element<span class="sum" id="sel-sum"></span></summary>
@@ -235,11 +238,6 @@ details.sec[open]{padding-bottom:14px}
       <div class="grp sw2">Jumps <span class="seg sm"><button id="nj-a">↺ Anticlockwise</button><button id="nj-c">↻ Clockwise</button></span></div><div class="grid" id="g-j"></div>
       <div class="grp sw2">Spins <span class="seg sm"><button id="ns-a">↺ Anticlockwise</button><button id="ns-c">↻ Clockwise</button></span></div><div class="grid" id="g-p"></div>
     </details>
-
-    <h2>Saved sequences</h2>
-    <div class="flex"><button id="save" title="Saved under the programme title">Save</button><span class="sub" id="save-msg" role="status" style="margin:0"></span></div>
-    <ul class="saved" id="saved"></ul>
-    <div class="flex" style="margin-top:12px"><button id="copy">Copy as text</button></div>
   </aside>
 </main>
 <section id="printout"></section>
@@ -517,6 +515,9 @@ function poseAt(tl,tau){
 let OPT={labels:false,dashes:false};try{Object.assign(OPT,JSON.parse(localStorage.getItem('skate-view-v1')||'{}'))}catch(e){}
 let seq,sel=0,mode='rink',undo=[],redo=[],editing=false,txtEd=false,PRN=0,TL=null,FS=1,ptime=0,playing=false,lastTs=0;
 const clone=o=>JSON.parse(JSON.stringify(o));
+const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`};
+// a programme without a title gets the date and time it was first opened
+const ensureTitle=q=>{if(q&&!(q.title||'').trim())q.title=stamp();return q};
 const poseD=k=>{const o=seq[k];return o&&typeof o.d=='number'&&o.d>=0?o.d:2};
 const progT=()=>TL.T1-TL.T0, prog=t=>Math.max(0,Math.min(progT(),t-TL.T0));
 const isPose=i=>i<0||i>=seq.segs.length, poseKey=i=>i<0?'open':'close';
@@ -989,7 +990,7 @@ document.querySelector('.panel').addEventListener('click',e=>{
     seq.segs.push({el:'spin',parts:clone(SPINP[t.dataset.spin]),cw:seq.ns=='cw',r:5,a:90,v:Math.min(spd(last),2.5)});sel=seq.segs.length-1;render();return;
   }
   if(t.dataset.prm){commit();seq.segs[sel].parts=clone(sparts(seq.segs[sel]));seq.segs[sel].parts.splice(+t.dataset.prm,1);render();return}
-  if(t.dataset.load){const s=savedList()[+t.dataset.load];if(s){commit();seq=clone(s.seq);sel=0;ptime=0;render()}return}
+  if(t.dataset.load){const s=savedList()[+t.dataset.load];if(s){commit();seq=ensureTitle(clone(s.seq));sel=0;ptime=0;render()}return}
   if(t.dataset.del){const l=savedList();l.splice(+t.dataset.del,1);setSaved(l);renderSaved();return}
   const id=t.id;
   if(/^n[js]-[ac]$/.test(id)){seq[id.slice(0,2)]=id[3]=='c'?'cw':'ccw';render();return}
@@ -1006,12 +1007,9 @@ document.querySelector('.panel').addEventListener('click',e=>{
   }
   else if(id=='save'){
     // saved under the programme title: saving again with the same title replaces that copy
-    const l=savedList(),nm=(seq.title||'').trim()||`Sequence ${l.length+1}`,ix=l.findIndex(s=>s.name==nm);
+    const l=savedList(),nm=(seq.title||'').trim()||stamp(),ix=l.findIndex(s=>s.name==nm);
     const item={name:nm,seq:clone(seq)};if(ix>=0)l[ix]=item;else l.push(item);setSaved(l);renderSaved();
     $('save-msg').textContent=ix>=0?`Updated “${nm}”.`:`Saved as “${nm}”.`;setTimeout(()=>$('save-msg').textContent='',3000);
-  }
-  else if(id=='copy'){
-    navigator.clipboard.writeText(asText()).then(()=>{t.textContent='Copied'},()=>{t.textContent='Copy blocked by the browser'}).finally(()=>setTimeout(()=>t.textContent='Copy as text',1600));
   }
 });
 
@@ -1084,8 +1082,11 @@ addEventListener('drop',e=>{
 });
 
 $('clear').onclick=()=>{const k=seq.segs.findIndex(g=>!isIP(g));if(seq.segs.length<=k+1)return;setPlay(false);commit();seq.segs=seq.segs.slice(0,k+1);sel=k;ptime=0;render()};
+$('copy').onclick=()=>{(navigator.clipboard?navigator.clipboard.writeText(asText()):Promise.reject()).then(()=>$('share-msg').textContent='Sequence copied as text.',()=>$('share-msg').textContent='The browser blocked copying.')};
 $('share').onclick=()=>{
-  const u=shareLink();$('share-box').hidden=false;$('share-url').value=u;$('share-url').select();
+  // a second click closes the share line
+  if(!$('share-box').hidden){$('share-box').hidden=true;$('share').setAttribute('aria-pressed','false');return}
+  const u=shareLink();$('share-box').hidden=false;$('share').setAttribute('aria-pressed','true');$('share-url').value=u;$('share-url').select();
   const msg=seq.music?'Link copied. It carries the music’s name and start point, not the file.':'Link copied.';
   (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>$('share-msg').textContent=msg,()=>$('share-msg').textContent='Copy the link above.');
 };
@@ -1152,6 +1153,7 @@ function start(d){
     try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   }
   if(d&&d.seq||stored)$('sample-note').hidden=true;
+  ensureTitle(seq);
   sel=d&&typeof d.sel=='number'?d.sel:seq.segs.length-1;
   ptime=d&&typeof d.ptime=='number'?d.ptime:0;
   if(d&&d.mode=='fit')$('v-fit').click();
