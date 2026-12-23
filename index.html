@@ -105,8 +105,14 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
 #list li{display:flex;align-items:center}
 #list button{min-height:40px;padding:6px 12px;border-width:1.5px;font-size:14px;display:flex;gap:8px;align-items:baseline}
 #list button b{font-family:"Space Grotesk",system-ui,sans-serif}
-#list .aw{position:relative;display:flex;align-items:center}
-#list button.arr{min-height:40px;min-width:28px;padding:0 6px;border:0;background:none;color:var(--mut);font:700 20px/1 "Space Grotesk",system-ui,sans-serif;justify-content:center;border-radius:8px}
+#list li{align-items:stretch}
+#list .aw{position:relative;display:flex;align-self:stretch}
+#list button.arr{min-height:0;height:100%;min-width:28px;padding:0 6px;border:0;background:none;color:var(--mut);align-items:center;justify-content:center;border-radius:8px}
+#list button.arr svg{display:block}
+#list .iw{position:relative;display:flex}
+#list .iw>button[data-i]{padding-right:36px}
+#list button.rm{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:28px;height:28px;min-height:0;padding:0;border:0;border-radius:50%;background:none;color:var(--mut);align-items:center;justify-content:center;font-size:18px;line-height:1}
+#list button.rm:hover{color:var(--acc);background:var(--soft)}
 #list button.arr:hover{background:var(--soft);color:var(--ink)}
 #list button.arr.on{background:var(--acc);color:#fff}
 #list button.arr.bad{color:var(--acc)}
@@ -921,10 +927,12 @@ function render(){
   for(const[id,on]of[['nj-a',!jcw],['nj-c',jcw],['ns-a',!scw],['ns-c',scw]])$(id).setAttribute('aria-pressed',on);
   // the arrow before item j is an insert point; it turns red, with the reason showing, when item j doesn't follow
   const arw=j=>{const w=why(B[j]),lb=j==B.length?'Add at the end':`Insert ${btw(j)}`;
-    return`<span class="aw"><button class="arr${ins===j?' on':''}${w?' bad':''}" data-ins="${j}" aria-label="${esc(lb+(w?'. '+w:''))}" aria-pressed="${ins===j}" title="${esc(lb)}">›</button>${w?`<span class="why" aria-hidden="true">${esc(w)}</span>`:''}</span>`};
+    return`<span class="aw"><button class="arr${ins===j?' on':''}${w?' bad':''}" data-ins="${j}" aria-label="${esc(lb+(w?'. '+w:''))}" aria-pressed="${ins===j}" title="${esc(lb)}"><svg viewBox="0 0 10 16" width="9" height="14" aria-hidden="true"><path d="M2.5 2.5l5 5.5-5 5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>${w?`<span class="why" aria-hidden="true">${esc(w)}</span>`:''}</span>`};
+  // every element but the start edge can be removed from the list
+  const rmb=b=>b.sg.el?`<button class="rm" data-rm="${b.i}" aria-label="Remove item ${b.i+1}, ${esc(b.ip?'In place':elName(b.sg))}" title="Remove">×</button>`:'';
   const pli=k=>{const i=k=='open'?-1:B.length,o=seq[k];return`<li>${i<0?'':arw(i)}<button data-i="${i}" class="${i==sel?'on':''}">${POSE[k]} · ${fmt(poseD(k))} s${o&&o.note?`<span class="nt" title="${esc(o.note)}" aria-label="Has a note">✎</span>`:''}</button></li>`};
-  $('list').innerHTML=pli('open')+B.map(b=>b.ip?`<li>${arw(b.i)}<button data-i="${b.i}" class="${b.i==sel?'on':''}">In place · ${fmt(ipD(b.sg))} s${b.sg.note?`<span class="nt" title="${esc(b.sg.note)}" aria-label="Has a note">✎</span>`:''}</button></li>`:
-    `<li>${arw(b.i)}<button data-i="${b.i}" class="${b.i==sel?'on':''}">${b.sg.el?esc(elName(b.sg))+' →':''}<b style="color:${fcol(b.st.foot)}">${code(b.st)}</b>${info(b.i).lean>50?'<span class="st">steep</span>':''}${b.sg.note?`<span class="nt" title="${esc(b.sg.note)}" aria-label="Has a note">✎</span>`:''}</button></li>`).join('')+pli('close');
+  $('list').innerHTML=pli('open')+B.map(b=>b.ip?`<li>${arw(b.i)}<span class="iw"><button data-i="${b.i}" class="${b.i==sel?'on':''}">In place · ${fmt(ipD(b.sg))} s${b.sg.note?`<span class="nt" title="${esc(b.sg.note)}" aria-label="Has a note">✎</span>`:''}</button>${rmb(b)}</span></li>`:
+    `<li>${arw(b.i)}<span class="iw"><button data-i="${b.i}" class="${b.i==sel?'on':''}">${b.sg.el?esc(elName(b.sg))+' →':''}<b style="color:${fcol(b.st.foot)}">${code(b.st)}</b>${info(b.i).lean>50?'<span class="st">steep</span>':''}${b.sg.note?`<span class="nt" title="${esc(b.sg.note)}" aria-label="Has a note">✎</span>`:''}</button>${rmb(b)}</span></li>`).join('')+pli('close');
   $('list').classList.toggle('has-bad',B.some(b=>why(b)));
   $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
   for(const[id,k]of[['prog-title','title'],['prog-notes','notes']])if(document.activeElement!==$(id))$(id).value=seq[k]||'';
@@ -1048,7 +1056,7 @@ document.querySelector('.panel').addEventListener('click',e=>{
   if(id=='sel-padd'){commit();const sg=seq.segs[sel],ps=sg.parts=clone(sparts(sg)),lp=ps[ps.length-1];ps.push({pos:'U',rev:3,back:lp.back});render();return}
   if(id=='sel-prev'){sel--;render()}
   else if(id=='sel-next'){sel++;render()}
-  else if(id=='sel-del'){if(isPose(sel)||!seq.segs[sel].el)return;commit();seq.segs.splice(sel,1);sel=Math.max(-1,sel-1);render()}
+  else if(id=='sel-del')removeSeg(sel);
   else if(/^s[fde]-/.test(id)){commit();const[k,v]=id.split('-');seq.start[{sf:'foot',sd:'dir',se:'edge'}[k]]=v;render()}
   else if(id=='save'){
     // saved under the programme title: saving again with the same title replaces that copy
@@ -1157,9 +1165,18 @@ $('ex').addEventListener('change',e=>{
   setPlay(false);commit();seq=clone(x);sel=0;ptime=0;render();
 });
 
+// remove segment j; the selection and the insert point keep their place in the sequence
+function removeSeg(j){
+  if(isPose(j)||!seq.segs[j]||!seq.segs[j].el)return;
+  commit();seq.segs.splice(j,1);
+  if(sel>=j)sel=Math.max(-1,sel-1);
+  if(ins!=null&&ins>j)ins--;
+  render();
+}
 const pick=i=>{sel=i;$('d-sel').open=true;render()};
 $('list').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.rm!=null){removeSeg(+t.dataset.rm);return}
   if(t.dataset.ins!=null){const j=+t.dataset.ins;ins=ins===j||j>=seq.segs.length?null:j;$('d-next').open=true;render();return}
   pick(+t.dataset.i);
 });
