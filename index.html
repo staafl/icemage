@@ -105,7 +105,20 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
 #list li{display:flex;align-items:center}
 #list button{min-height:40px;padding:6px 12px;border-width:1.5px;font-size:14px;display:flex;gap:8px;align-items:baseline}
 #list button b{font-family:"Space Grotesk",system-ui,sans-serif}
-#list .arr{color:var(--mut);padding:0 2px}
+#list .aw{position:relative;display:flex;align-items:center}
+#list button.arr{min-height:40px;min-width:28px;padding:0 6px;border:0;background:none;color:var(--mut);font:700 20px/1 "Space Grotesk",system-ui,sans-serif;justify-content:center;border-radius:8px}
+#list button.arr:hover{background:var(--soft);color:var(--ink)}
+#list button.arr.on{background:var(--acc);color:#fff}
+#list button.arr.bad{color:var(--acc)}
+#list button.arr.bad.on{color:#fff}
+/* why an element doesn't follow: always visible, under its red arrow */
+#list .why{position:absolute;top:calc(100% + 6px);left:-6px;z-index:2;width:max-content;max-width:180px;background:var(--acc);color:#fff;font-size:12px;line-height:1.3;font-weight:600;padding:4px 8px;border-radius:8px;pointer-events:none}
+#list .why::before{content:'';position:absolute;top:-5px;left:16px;border:5px solid transparent;border-top:0;border-bottom-color:var(--acc)}
+ol#list.has-bad{row-gap:58px;margin-bottom:52px}
+.insbar{background:var(--soft);border-radius:10px;padding:8px 10px;margin:0 0 8px;font-size:14px;font-weight:600}
+.insbar[hidden]{display:none}
+.insbar .warn{margin:6px 0 0}
+.flex .grow{flex:1}
 #list .st{color:var(--acc);font-weight:600}
 #list button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
 .panel{background:var(--card);border-radius:18px;padding:6px 18px 20px;align-self:start}
@@ -229,7 +242,8 @@ details.sec[open]{padding-bottom:14px}
       <div id="sel"></div>
     </details>
 
-    <details class="sec" id="d-next" open><summary>Next element</summary>
+    <details class="sec" id="d-next" open><summary><span id="next-title">Next element</span></summary>
+      <div id="ins-bar" class="insbar" hidden><div class="flex"><span id="ins-where" class="grow"></span><button id="ins-end">Add at end</button></div><p class="warn" id="ins-why"></p></div>
       <div class="now"><div class="big" id="now-code">LFO</div><div><b>You are on</b><small id="now-desc"></small></div></div>
       <div class="grp">Turns on one foot</div><div class="grid" id="g-t"></div>
       <div class="grp">Steps onto the other foot</div><div class="grid" id="g-s"></div>
@@ -375,6 +389,14 @@ const EXAMPLES=[
   {el:'choctaw',r:6,a:40,v:2.8},
   {el:'bracket',r:6,a:20,v:2.6,ts:TS},
   {el:'change',r:6,a:40,v:3,note:'Finish on a strong right back outside edge'}
+]},
+{title:'Fix the Lutz',notes:'This one is broken on purpose: the three turn leaves you on a left back inside edge, but a Lutz takes off from a left back outside edge.\nClick the red arrow before the Lutz and insert a Change of edge to fix it.',
+ start:{x:-16,y:-11,h:10,foot:'L',dir:'F',edge:'O'},segs:[
+  {r:7,a:50,v:3,note:'Forward crossovers to build speed'},
+  {el:'crossover',r:7,a:50,v:3.3},
+  {el:'crossover',r:7,a:50,v:3.5},
+  {el:'three',r:7,a:40,v:3.2,ts:TS},
+  {el:'lutz',n:2,r:8,a:80,v:3.5,note:'2Lz: needs a left back outside take-off'}
 ]},
 {title:'Short programme outline',open:{d:3,note:'Facing the judges, head down'},close:{d:3,note:'Arms up to the judges'},notes:'Layout of the required elements, facing the judges where it matters.\nConnecting steps and stroking between elements are left out, so the timings here are only the elements themselves.',
  start:{x:10,y:-12.5,h:0,foot:'R',dir:'B',edge:'O'},segs:[
@@ -533,7 +555,7 @@ function poseAt(tl,tau){
 
 /* ---------- state ---------- */
 let OPT={labels:false,dashes:false};try{Object.assign(OPT,JSON.parse(localStorage.getItem('skate-view-v1')||'{}'))}catch(e){}
-let seq,sel=0,undo=[],redo=[],editing=false,txtEd=false,PRN=0,TL=null,FS=1,ptime=0,playing=false,lastTs=0;
+let ins=null,seq,sel=0,undo=[],redo=[],editing=false,txtEd=false,PRN=0,TL=null,FS=1,ptime=0,playing=false,lastTs=0;
 const clone=o=>JSON.parse(JSON.stringify(o));
 const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`};
 // a programme without a title gets the date and time it was first opened
@@ -541,6 +563,10 @@ const ensureTitle=q=>{if(q&&!(q.title||'').trim())q.title=stamp();return q};
 const poseD=k=>{const o=seq[k];return o&&typeof o.d=='number'&&o.d>=0?o.d:2};
 const progT=()=>TL.T1-TL.T0, prog=t=>Math.max(0,Math.min(progT(),t-TL.T0));
 const isPose=i=>i<0||i>=seq.segs.length, poseKey=i=>i<0?'open':'close';
+/* where Next element adds: null = at the end, k = before segment k */
+const insAt=()=>ins==null?seq.segs.length:ins;
+const firstEdge=()=>seq.segs.findIndex(g=>!isIP(g));
+const edgeBefore=k=>{for(let j=Math.min(k,seq.segs.length)-1;j>=0;j--)if(!isIP(seq.segs[j]))return seq.segs[j];return lastEdge()};
 const lastEdge=()=>{for(let k=seq.segs.length-1;k>=0;k--)if(!isIP(seq.segs[k]))return seq.segs[k]};
 function commit(){undo.push(JSON.stringify({seq,sel}));if(undo.length>150)undo.shift();redo=[];$('sample-note').hidden=true}
 function store(){try{localStorage.setItem('skate-cur-v1',JSON.stringify(seq))}catch(e){}}
@@ -872,22 +898,34 @@ function info(i){
   return{len:isStr(sg)?(sg.len||5):sg.r*sg.a*D,dur:TL?TL.P.filter(q=>q.i==i).reduce((s,q)=>s+q.dur,0):0,lean:Math.atan(vm*vm/(G*R))/D};
 }
 function render(){
-  const B=draw(),end=B[B.length-1].st;
+  const B=draw();
   sel=Math.max(-1,Math.min(sel,B.length));
+  if(ins!=null&&(ins<0||ins>=B.length))ins=null;
+  // the edge at the insert point: what the next element starts from
+  const k0=insAt(),end=k0>0?B[k0-1].st:B[0].st,lead=k0<=firstEdge(),off=lead?' disabled':'';
+  const why=b=>b&&b.turn&&b.turn.bad?`${EL[b.sg.el].n} needs ${b.turn.need.join(' or ')}, edge before is ${code(b.turn.prev)}`:'';
+  const btw=k=>k==0?'after the Opening pose':`between ${k} and ${k+1}`;
+  $('next-title').textContent=ins==null?'Next element':'Insert element';
+  $('ins-bar').hidden=ins==null;
+  if(ins!=null){$('ins-where').textContent=`Inserting ${btw(ins)}`+(lead?' · only In place fits before the start edge':'');$('ins-why').textContent=why(B[ins])}
   $('now-code').textContent=code(end);
   $('now-code').style.color=fcol(end.foot);
   $('now-desc').textContent=desc(end);
   for(const gr of['t','s','e'])
-    $('g-'+gr).innerHTML=Object.entries(EL).filter(([,e])=>e.g==gr).map(([k,e])=>`<button data-el="${k}"><b>${e.n} (${e.s})</b><span>${e.ip?'stays on '+code(end):'→ '+code(apply(end,{el:k,rot:k=='twizzle'?1:0}))}</span></button>`).join('');
+    $('g-'+gr).innerHTML=Object.entries(EL).filter(([,e])=>e.g==gr).map(([k,e])=>`<button data-el="${k}"${e.ip?'':off}><b>${e.n} (${e.s})</b><span>${e.ip?'stays on '+code(end):'→ '+code(apply(end,{el:k,rot:k=='twizzle'?1:0}))}</span></button>`).join('');
   const jcw=seq.nj=='cw',scw=seq.ns=='cw';
   $('g-j').innerHTML=Object.entries(EL).filter(([,e])=>e.jump).map(([k,e])=>{
-    const need=e.to.map(c=>mc(c,jcw)),ok=need.includes(code(end));
+    const need=e.to.map(c=>mc(c,jcw)),ok=need.includes(code(end))&&!lead;
     return`<button data-el="${k}"${ok?'':' disabled'}><b>${e.n} (${e.s})</b><span>${ok?'→ '+mc(e.land,jcw):'needs '+need.join('/')}</span></button>`}).join('');
-  $('g-p').innerHTML=Object.keys(SPINP).map(k=>`<button data-spin="${k}"><b>${k=='combo'?'Combination':POS[k]} (${sname({parts:SPINP[k]})})</b><span>→ ${mc('RBO',scw)}</span></button>`).join('');
+  $('g-p').innerHTML=Object.keys(SPINP).map(k=>`<button data-spin="${k}"${off}><b>${k=='combo'?'Combination':POS[k]} (${sname({parts:SPINP[k]})})</b><span>→ ${mc('RBO',scw)}</span></button>`).join('');
   for(const[id,on]of[['nj-a',!jcw],['nj-c',jcw],['ns-a',!scw],['ns-c',scw]])$(id).setAttribute('aria-pressed',on);
-  const pli=k=>{const i=k=='open'?-1:B.length,o=seq[k];return`<li>${i<0?'':'<span class="arr">›</span>'}<button data-i="${i}" class="${i==sel?'on':''}">${POSE[k]} · ${fmt(poseD(k))} s${o&&o.note?`<span class="nt" title="${esc(o.note)}" aria-label="Has a note">✎</span>`:''}</button></li>`};
-  $('list').innerHTML=pli('open')+B.map(b=>b.ip?`<li><span class="arr">›</span><button data-i="${b.i}" class="${b.i==sel?'on':''}">In place · ${fmt(ipD(b.sg))} s${b.sg.note?`<span class="nt" title="${esc(b.sg.note)}" aria-label="Has a note">✎</span>`:''}</button></li>`:
-    `<li><span class="arr">›</span><button data-i="${b.i}" class="${b.i==sel?'on':''}">${b.sg.el?esc(elName(b.sg))+' →':''}<b style="color:${fcol(b.st.foot)}">${code(b.st)}</b>${b.turn&&b.turn.bad?'<span class="st">wrong edge</span>':''}${info(b.i).lean>50?'<span class="st">steep</span>':''}${b.sg.note?`<span class="nt" title="${esc(b.sg.note)}" aria-label="Has a note">✎</span>`:''}</button></li>`).join('')+pli('close');
+  // the arrow before item j is an insert point; it turns red, with the reason showing, when item j doesn't follow
+  const arw=j=>{const w=why(B[j]),lb=j==B.length?'Add at the end':`Insert ${btw(j)}`;
+    return`<span class="aw"><button class="arr${ins===j?' on':''}${w?' bad':''}" data-ins="${j}" aria-label="${esc(lb+(w?'. '+w:''))}" aria-pressed="${ins===j}" title="${esc(lb)}">›</button>${w?`<span class="why" aria-hidden="true">${esc(w)}</span>`:''}</span>`};
+  const pli=k=>{const i=k=='open'?-1:B.length,o=seq[k];return`<li>${i<0?'':arw(i)}<button data-i="${i}" class="${i==sel?'on':''}">${POSE[k]} · ${fmt(poseD(k))} s${o&&o.note?`<span class="nt" title="${esc(o.note)}" aria-label="Has a note">✎</span>`:''}</button></li>`};
+  $('list').innerHTML=pli('open')+B.map(b=>b.ip?`<li>${arw(b.i)}<button data-i="${b.i}" class="${b.i==sel?'on':''}">In place · ${fmt(ipD(b.sg))} s${b.sg.note?`<span class="nt" title="${esc(b.sg.note)}" aria-label="Has a note">✎</span>`:''}</button></li>`:
+    `<li>${arw(b.i)}<button data-i="${b.i}" class="${b.i==sel?'on':''}">${b.sg.el?esc(elName(b.sg))+' →':''}<b style="color:${fcol(b.st.foot)}">${code(b.st)}</b>${info(b.i).lean>50?'<span class="st">steep</span>':''}${b.sg.note?`<span class="nt" title="${esc(b.sg.note)}" aria-label="Has a note">✎</span>`:''}</button></li>`).join('')+pli('close');
+  $('list').classList.toggle('has-bad',B.some(b=>why(b)));
   $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
   for(const[id,k]of[['prog-title','title'],['prog-notes','notes']])if(document.activeElement!==$(id))$(id).value=seq[k]||'';
   renderSel(B);
@@ -986,22 +1024,21 @@ function buildPrint(){
 /* ---------- events ---------- */
 document.querySelector('.panel').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.el=='inplace'){
-    // after the opening pose (or an in-place item right after it) it goes in at the start; otherwise at the end
-    commit();const lead=sel==-1||(sel>=0&&sel<seq.segs.length&&seq.segs.slice(0,sel+1).every(isIP)),k=lead?sel+1:seq.segs.length;
-    seq.segs.splice(k,0,{el:'inplace',d:4});sel=k;render();return;
-  }
+  // a new element goes in at the insert point (or the end), and the insert point moves on past it
+  const put=ns=>{const k=insAt();seq.segs.splice(k,0,ns);sel=k;if(ins!=null)ins=k+1;render()};
+  if(t.dataset.el=='inplace'){commit();put({el:'inplace',d:4});return}
   if(t.dataset.el){
-    commit();const last=lastEdge(),k=t.dataset.el;
+    commit();const last=edgeBefore(insAt()),k=t.dataset.el;
     const ns={el:k,r:last.r||6,a:EL[k].coil?60:90,v:spd(last)};if(k=='twizzle')ns.rot=1;if(EL[k].cusp)ns.ts=TS;
     if(EL[k].straight)ns.len=5;
     if(EL[k].jump){ns.cw=seq.nj=='cw';if(!EL[k].fixed)ns.n=1;ns.r=Math.max(ns.r,6)}
-    seq.segs.push(ns);sel=seq.segs.length-1;render();return;
+    put(ns);return;
   }
   if(t.dataset.spin){
-    commit();const last=lastEdge();
-    seq.segs.push({el:'spin',parts:clone(SPINP[t.dataset.spin]),cw:seq.ns=='cw',r:5,a:90,v:Math.min(spd(last),2.5)});sel=seq.segs.length-1;render();return;
+    commit();const last=edgeBefore(insAt());
+    put({el:'spin',parts:clone(SPINP[t.dataset.spin]),cw:seq.ns=='cw',r:5,a:90,v:Math.min(spd(last),2.5)});return;
   }
+  if(t.id=='ins-end'){ins=null;render();return}
   if(t.dataset.prm){commit();seq.segs[sel].parts=clone(sparts(seq.segs[sel]));seq.segs[sel].parts.splice(+t.dataset.prm,1);render();return}
   if(t.dataset.load){const s=savedList()[+t.dataset.load];if(s){commit();seq=ensureTitle(clone(s.seq));sel=0;ptime=0;render()}return}
   if(t.dataset.del){const l=savedList();l.splice(+t.dataset.del,1);setSaved(l);renderSaved();return}
@@ -1121,7 +1158,11 @@ $('ex').addEventListener('change',e=>{
 });
 
 const pick=i=>{sel=i;$('d-sel').open=true;render()};
-$('list').addEventListener('click',e=>{const t=e.target.closest('button');if(t)pick(+t.dataset.i)});
+$('list').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.ins!=null){const j=+t.dataset.ins;ins=ins===j||j>=seq.segs.length?null:j;$('d-next').open=true;render();return}
+  pick(+t.dataset.i);
+});
 function doUndo(){if(!undo.length)return;redo.push(JSON.stringify({seq,sel}));({seq,sel}=JSON.parse(undo.pop()));render()}
 function doRedo(){if(!redo.length)return;undo.push(JSON.stringify({seq,sel}));({seq,sel}=JSON.parse(redo.pop()));render()}
 $('undo').onclick=doUndo;$('redo').onclick=doRedo;
@@ -1129,6 +1170,7 @@ addEventListener('keydown',e=>{
   if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&document.activeElement.type!='range')return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'){e.preventDefault();e.shiftKey?doRedo():doUndo()}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='y'){e.preventDefault();doRedo()}
+  else if(e.key=='Escape'&&ins!=null&&!$('help').open){ins=null;render()}
   // left and right arrows step through the elements, poses included, unless a field or slider has the keys
   else if((e.key=='ArrowLeft'||e.key=='ArrowRight')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){
     const n=e.key=='ArrowLeft'?sel-1:sel+1;
