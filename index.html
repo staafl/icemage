@@ -15,14 +15,15 @@
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 .band{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
-header{padding-block:22px 10px;display:flex;flex-wrap:wrap;align-items:end;gap:6px 24px}
+header{padding-block:10px 14px;display:flex;flex-wrap:wrap;align-items:end;gap:6px 24px}
 h1{font:700 clamp(30px,4vw,44px)/1.05 "Space Grotesk",system-ui,sans-serif;margin:0}
 header p{margin:0;color:var(--mut);max-width:60ch}
 h2{font:700 18px/1.2 "Space Grotesk",system-ui,sans-serif;margin:22px 0 10px}
-main{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto auto 1fr;column-gap:24px;padding-bottom:40px;max-width:1500px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto auto 1fr;column-gap:24px;padding-top:6px;padding-bottom:40px;max-width:1500px}
 .tools,.stick,main>section{grid-column:1}
-.panel{grid-column:2;grid-row:1/4}
-@media(max-width:960px){main{grid-template-columns:minmax(0,1fr)}.panel{grid-column:1;grid-row:auto;margin-top:24px}}
+.side{grid-column:2;grid-row:1/4;padding-top:4px}
+/* one column: the header goes back to the top of the page */
+@media(max-width:960px){main{grid-template-columns:minmax(0,1fr)}.side{display:contents}header{order:-1;padding-top:18px}.panel{grid-column:1;margin-top:24px}}
 /* the rink and player stay in view while the rest scrolls under them, when the window is tall enough */
 @media(min-height:560px){.stick{position:sticky;top:0;z-index:3;background:var(--bg);padding:8px 0 6px}}
 /* wide screens: the panel scrolls on its own and stays beside the rink */
@@ -83,7 +84,7 @@ textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
   :root,:root[data-theme]{color-scheme:light}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{background:#fff;color:#000;font-size:10.5pt}
-  header.band,main{display:none}
+  main{display:none}
   #printout{display:block}
 }
 #printout h1{font-size:24pt;margin:0 0 2pt}
@@ -146,10 +147,6 @@ details.sec[open]{padding-bottom:14px}
 </style>
 </head>
 <body>
-<header class="band">
-  <h1>Ice Mage</h1>
-  <p>Figure skating choreography planner. Add turns, steps, jumps and spins one at a time, shape each edge on the ice, then play it back.</p>
-</header>
 <main class="band">
   <div class="tools">
     <div class="bar">
@@ -189,6 +186,11 @@ details.sec[open]{padding-bottom:14px}
     <p class="note" id="sample-note">Example sequence loaded: change it, or press Clear to start your own. Turn points are drawn larger than life so they stay visible.</p>
   </section>
 
+  <div class="side">
+  <header>
+    <h1>Ice Mage</h1>
+    <p>Figure skating choreography planner. Add turns, steps, jumps and spins one at a time, shape each edge on the ice, then play it back.</p>
+  </header>
   <aside class="panel">
     <details class="sec" id="d-set"><summary>Settings<span class="sum" id="set-sum"></span></summary>
       <div class="grp">Programme</div>
@@ -196,18 +198,9 @@ details.sec[open]{padding-bottom:14px}
         <input type="text" id="prog-title" placeholder="Title" aria-label="Programme title">
         <textarea id="prog-notes" rows="3" placeholder="Programme notes: music cut, theme, coach’s comments…" aria-label="Programme notes"></textarea>
       </div>
-      <div class="grp">Start</div>
-      <div class="flex">
-        <span class="seg"><button id="sf-L">L</button><button id="sf-R">R</button></span>
-        <span class="seg"><button id="sd-F">Fwd</button><button id="sd-B">Back</button></span>
-        <span class="seg"><button id="se-O">Out</button><button id="se-I">In</button></span>
-      </div>
-      <div class="row"><label for="st-h">Heading</label><input type="range" id="st-h" min="0" max="355" step="5"><output id="st-h-o"></output></div>
-      <div class="flex"><button id="st-c">Centre on rink</button></div>
-      <div class="grp">Rink</div>
+      <div class="grp">Show</div>
       <div class="flex">
         <span class="seg"><button id="o-lbl" aria-pressed="false" title="Show the edge codes (LFO, RBI…) on the rink">Edge labels</button><button id="o-dash" aria-pressed="false" title="Draw inside edges dashed">Dashes</button></span>
-        <span class="seg"><button id="v-rink" aria-pressed="true">Whole rink</button><button id="v-fit" aria-pressed="false">Zoom to sequence</button></span>
       </div>
       <div class="grp">Music</div>
       <div class="music">
@@ -239,6 +232,7 @@ details.sec[open]{padding-bottom:14px}
       <div class="grp sw2">Spins <span class="seg sm"><button id="ns-a">↺ Anticlockwise</button><button id="ns-c">↻ Clockwise</button></span></div><div class="grid" id="g-p"></div>
     </details>
   </aside>
+  </div>
 </main>
 <section id="printout"></section>
 
@@ -513,7 +507,7 @@ function poseAt(tl,tau){
 
 /* ---------- state ---------- */
 let OPT={labels:false,dashes:false};try{Object.assign(OPT,JSON.parse(localStorage.getItem('skate-view-v1')||'{}'))}catch(e){}
-let seq,sel=0,mode='rink',undo=[],redo=[],editing=false,txtEd=false,PRN=0,TL=null,FS=1,ptime=0,playing=false,lastTs=0;
+let seq,sel=0,undo=[],redo=[],editing=false,txtEd=false,PRN=0,TL=null,FS=1,ptime=0,playing=false,lastTs=0;
 const clone=o=>JSON.parse(JSON.stringify(o));
 const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`};
 // a programme without a title gets the date and time it was first opened
@@ -532,15 +526,7 @@ const P=p=>`${p[0].toFixed(3)} ${(-p[1]).toFixed(3)}`;
 const poly=pts=>'M'+pts.map(P).join('L');
 const inRink=([x,y])=>{const ax=Math.abs(x),ay=Math.abs(y);if(ax>30||ay>15)return false;if(ax>21.5&&ay>6.5)return Math.hypot(ax-21.5,ay-6.5)<=8.5;return true};
 
-function viewBox(B){
-  if(mode=='rink')return[-34,-18,68,34];
-  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-  B.forEach(b=>[...b.pts,...(b.turn&&b.turn.pts||[])].forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}));
-  let w=Math.max(x1-x0+6,12),hh=Math.max(y1-y0+6,6);
-  if(w<hh*2)w=hh*2;else hh=w/2;
-  const cx=(x0+x1)/2,cy=(y0+y1)/2;
-  return[cx-w/2,-cy-hh/2,w,hh];
-}
+const viewBox=()=>[-34,-18,68,34];
 
 /* the edge before item i, skipping any in-place items between them */
 const prevEdge=(B,i)=>{let j=i-1;while(j>0&&B[j].ip)j--;return j};
@@ -877,9 +863,6 @@ function render(){
   $('list').innerHTML=pli('open')+B.map(b=>b.ip?`<li><span class="arr">›</span><button data-i="${b.i}" class="${b.i==sel?'on':''}">In place · ${fmt(ipD(b.sg))} s${b.sg.note?`<span class="nt" title="${esc(b.sg.note)}" aria-label="Has a note">✎</span>`:''}</button></li>`:
     `<li><span class="arr">›</span><button data-i="${b.i}" class="${b.i==sel?'on':''}">${b.sg.el?esc(elName(b.sg))+' →':''}<b style="color:${fcol(b.st.foot)}">${code(b.st)}</b>${b.turn&&b.turn.bad?'<span class="st">wrong edge</span>':''}${info(b.i).lean>50?'<span class="st">steep</span>':''}${b.sg.note?`<span class="nt" title="${esc(b.sg.note)}" aria-label="Has a note">✎</span>`:''}</button></li>`).join('')+pli('close');
   $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
-  const st=seq.start;
-  for(const[k,v]of[['sf',st.foot],['sd',st.dir],['se',st.edge]])for(const o of k=='sf'?'LR':k=='sd'?'FB':'OI')$(`${k}-${o}`).setAttribute('aria-pressed',o==v);
-  $('st-h').value=st.h;$('st-h-o').textContent=st.h+'°';
   for(const[id,k]of[['prog-title','title'],['prog-notes','notes']])if(document.activeElement!==$(id))$(id).value=seq[k]||'';
   renderSel(B);
   renderSaved();
@@ -897,7 +880,11 @@ function renderSel(B){
   if(isPose(sel)){
     const k=poseKey(sel);
     $('sel-sum').textContent=POSE[k];
-    $('sel').innerHTML=`<p class="sub">${k=='open'?'Standing still at the start before the first movement.':'Holding still after the last edge.'} Not counted in programme time.</p>`+
+    const st=seq.start,sb=(id,v,t)=>`<button id="${id}" aria-pressed="${v}">${t}</button>`;
+    // the opening pose also sets where and how the skater starts
+    const sh=k=='open'?`<div class="grp">Start</div><div class="flex"><span class="seg">${sb('sf-L',st.foot=='L','L')}${sb('sf-R',st.foot=='R','R')}</span><span class="seg">${sb('sd-F',st.dir=='F','Fwd')}${sb('sd-B',st.dir=='B','Back')}</span><span class="seg">${sb('se-O',st.edge=='O','Out')}${sb('se-I',st.edge=='I','In')}</span></div>`+
+      `<div class="row"><label for="st-h">Heading</label><input type="range" id="st-h" min="0" max="355" step="5" value="${((st.h%360)+360)%360}"><output id="st-h-o">${((st.h%360)+360)%360}°</output></div><p class="sub">Drag the ice to move the start point.</p>`:'';
+    $('sel').innerHTML=`<p class="sub">${k=='open'?'Standing still at the start before the first movement.':'Holding still after the last edge.'} Not counted in programme time.</p>`+sh+
       durRow('sel-pd',poseD(k),0,30)+noteBox(seq[k],k=='open'?'e.g. facing the judges, arms low':'e.g. arms up, head to the judges')+navBtns(B,false);
     return;
   }
@@ -955,7 +942,7 @@ const asText=()=>(seq.title?seq.title+'\n':'')+(seq.notes?seq.notes+'\n\n':seq.t
 
 /* ---------- print: a light, static page with the whole rink, numbered edges and a table ---------- */
 function buildPrint(){
-  const km=mode;mode='rink';PRN=1;const B=draw(),art=svg.innerHTML;PRN=0;mode=km;draw();
+  PRN=1;const B=draw(),art=svg.innerHTML;PRN=0;draw();
   const starts=B.map(b=>{const q=TL.P.find(p=>p.i==b.i);return q?q.t0:0}),mu=seq.music;
   // Starts is programme time (from the first movement); Music is the position in the track, poses included
   const tc=(t,pose)=>`<td class="n">${pose?'—':mmss(prog(t))}</td>${mu?`<td class="n">${mmss(mstart()+t)}</td>`:''}`;
@@ -1000,11 +987,6 @@ document.querySelector('.panel').addEventListener('click',e=>{
   else if(id=='sel-next'){sel++;render()}
   else if(id=='sel-del'){if(isPose(sel)||!seq.segs[sel].el)return;commit();seq.segs.splice(sel,1);sel=Math.max(-1,sel-1);render()}
   else if(/^s[fde]-/.test(id)){commit();const[k,v]=id.split('-');seq.start[{sf:'foot',sd:'dir',se:'edge'}[k]]=v;render()}
-  else if(id=='st-c'){
-    commit();const B=build(seq);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-    B.forEach(b=>[...b.pts,...(b.turn&&b.turn.pts||[])].forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}));
-    seq.start.x-=(x0+x1)/2;seq.start.y-=(y0+y1)/2;render();
-  }
   else if(id=='save'){
     // saved under the programme title: saving again with the same title replaces that copy
     const l=savedList(),nm=(seq.title||'').trim()||stamp(),ix=l.findIndex(s=>s.name==nm);
@@ -1125,7 +1107,6 @@ renderOpt();
 // panel sections remember whether they are open
 let UIO={};try{UIO=JSON.parse(localStorage.getItem('skate-ui-v1')||'{}')}catch(e){}
 for(const id of['d-set','d-sel','d-next']){const d=$(id);if(typeof UIO[id]=='boolean')d.open=UIO[id];d.addEventListener('toggle',()=>{UIO[id]=d.open;try{localStorage.setItem('skate-ui-v1',JSON.stringify(UIO))}catch(e){}})}
-for(const[id,m]of[['v-rink','rink'],['v-fit','fit']])$(id).onclick=()=>{mode=m;$('v-rink').setAttribute('aria-pressed',m=='rink');$('v-fit').setAttribute('aria-pressed',m=='fit');draw()};
 
 const toIce=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return[q.x,-q.y]};
 let drag=null;
@@ -1156,10 +1137,9 @@ function start(d){
   ensureTitle(seq);
   sel=d&&typeof d.sel=='number'?d.sel:seq.segs.length-1;
   ptime=d&&typeof d.ptime=='number'?d.ptime:0;
-  if(d&&d.mode=='fit')$('v-fit').click();
   render();
 }
-window.claude?.hot?.snapshot?.(()=>({seq,sel,mode,ptime}));
+window.claude?.hot?.snapshot?.(()=>({seq,sel,ptime}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
