@@ -132,6 +132,16 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
 .saved button{min-height:40px;padding:6px 10px;font-size:14px}
 .flex{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .note{font-size:13px;color:var(--mut);margin:8px 2px 0}
+details.sec{border-top:1px solid var(--line)}
+details.sec:first-child{border-top:0}
+details.sec>summary{list-style:none;cursor:pointer;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:16px 0 14px;font:700 18px/1.2 "Space Grotesk",system-ui,sans-serif;border-radius:8px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::before{content:'▸';width:1em;color:var(--mut)}
+details.sec[open]>summary::before{content:'▾'}
+details.sec>summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+details.sec[open]{padding-bottom:14px}
+.sum{font:400 14px/1.3 Inter,system-ui,sans-serif;color:var(--mut);overflow-wrap:anywhere}
+.ipc{fill:var(--ice);stroke:var(--ink);stroke-width:2px;vector-effect:non-scaling-stroke}
 @media(prefers-reduced-motion:no-preference){button{transition:background .12s}}
 </style>
 </head>
@@ -145,14 +155,11 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
     <div class="bar">
       <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
       <button id="redo" title="Redo (Ctrl+Y)">Redo</button>
-      <button id="clear" title="Remove everything after the start edge">Clear</button>
+      <button id="clear" title="Remove everything after the start edge (the poses stay)">Clear</button>
       <button id="share">Share</button>
       <button id="print" title="Print the rink and element list, or save as PDF">Print</button>
       <button id="export" title="Record the playback, with music if loaded, as a video file">Export video</button>
       <select id="ex" aria-label="Load an example routine"></select>
-      <span class="sp"></span>
-      <span class="seg"><button id="o-lbl" aria-pressed="false" title="Show the edge codes (LFO, RBI…) on the rink">Edge labels</button><button id="o-dash" aria-pressed="false" title="Draw inside edges dashed">Dashes</button></span>
-      <span class="seg"><button id="v-rink" aria-pressed="true">Whole rink</button><button id="v-fit" aria-pressed="false">Zoom to sequence</button></span>
     </div>
     <div id="share-box" hidden><input type="text" id="share-url" readonly aria-label="Link to this sequence"><button id="share-copy">Copy link</button><span class="sub" id="share-msg" role="status"></span></div>
   </div>
@@ -161,24 +168,13 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
     <div class="player">
       <button id="play" aria-pressed="false">Play</button>
       <button id="rew">Restart</button>
-      <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Position in the sequence">
+      <input type="range" id="scrub" min="0" max="1000" step="1" value="0" aria-label="Position in the sequence">
       <span id="clock">0.0 / 0.0 s</span>
       <select id="rate" aria-label="Playback speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
     </div>
     <div class="music" id="rec-box" hidden><progress id="rec-bar" class="grow" max="1" value="0"></progress><span id="rec-msg" role="status"></span><button id="rec-cancel">Cancel</button></div>
   </div>
   <section>
-    <div class="music">
-      <button id="mus-pick">Choose music</button><input type="file" id="mus-file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" hidden>
-      <span id="mus-name" class="grow"></span>
-      <span id="mus-tools" class="flex" hidden><label for="mus-vol" class="sub" style="margin:0">Volume</label><input type="range" id="mus-vol" min="0" max="1" step="0.05" value="0.8"><button id="mus-rm">Remove</button></span>
-    </div>
-    <div class="music" id="mus-ctl" hidden>
-      <label for="mus-start">Music starts at</label>
-      <input type="range" id="mus-start" class="grow" min="0" max="1" step="0.1" value="0">
-      <input type="text" id="mus-start-t" inputmode="decimal" aria-label="Music start, minutes:seconds" value="0:00.0">
-      <button id="mus-listen">Listen from here</button>
-    </div>
     <p id="warn"></p>
     <div class="key">
       <span><i class="sw" style="color:var(--lf)"></i>Left foot</span>
@@ -199,17 +195,38 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
   </section>
 
   <aside class="panel">
-    <div class="now"><div class="big" id="now-code">LFO</div><div><b>You are on</b><small id="now-desc"></small></div></div>
+    <details class="sec" id="d-set"><summary>Settings<span class="sum" id="set-sum"></span></summary>
+      <div class="grp">Rink</div>
+      <div class="flex">
+        <span class="seg"><button id="o-lbl" aria-pressed="false" title="Show the edge codes (LFO, RBI…) on the rink">Edge labels</button><button id="o-dash" aria-pressed="false" title="Draw inside edges dashed">Dashes</button></span>
+        <span class="seg"><button id="v-rink" aria-pressed="true">Whole rink</button><button id="v-fit" aria-pressed="false">Zoom to sequence</button></span>
+      </div>
+      <div class="grp">Music</div>
+      <div class="music">
+        <button id="mus-pick">Choose music</button><input type="file" id="mus-file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" hidden>
+        <span id="mus-name" class="grow"></span>
+        <span id="mus-tools" class="flex" hidden><label for="mus-vol" class="sub" style="margin:0">Volume</label><input type="range" id="mus-vol" min="0" max="1" step="0.05" value="0.8"><button id="mus-rm">Remove</button></span>
+      </div>
+      <div class="music" id="mus-ctl" hidden>
+        <label for="mus-start">Music starts at</label>
+        <input type="range" id="mus-start" class="grow" min="0" max="1" step="0.1" value="0">
+        <input type="text" id="mus-start-t" inputmode="decimal" aria-label="Music start, minutes:seconds" value="0:00.0">
+        <button id="mus-listen">Listen from here</button>
+      </div>
+    </details>
 
-    <h2>Next element</h2>
-    <div class="grp">Turns on one foot</div><div class="grid" id="g-t"></div>
-    <div class="grp">Steps onto the other foot</div><div class="grid" id="g-s"></div>
-    <div class="grp">Edge</div><div class="grid" id="g-e"></div>
-    <div class="grp sw2">Jumps <span class="seg sm"><button id="nj-a">↺ Anticlockwise</button><button id="nj-c">↻ Clockwise</button></span></div><div class="grid" id="g-j"></div>
-    <div class="grp sw2">Spins <span class="seg sm"><button id="ns-a">↺ Anticlockwise</button><button id="ns-c">↻ Clockwise</button></span></div><div class="grid" id="g-p"></div>
+    <details class="sec" id="d-sel"><summary>Edit current element<span class="sum" id="sel-sum"></span></summary>
+      <div id="sel"></div>
+    </details>
 
-    <h2 id="sel-title">Selected edge</h2>
-    <div id="sel"></div>
+    <details class="sec" id="d-next" open><summary>Next element</summary>
+      <div class="now"><div class="big" id="now-code">LFO</div><div><b>You are on</b><small id="now-desc"></small></div></div>
+      <div class="grp">Turns on one foot</div><div class="grid" id="g-t"></div>
+      <div class="grp">Steps onto the other foot</div><div class="grid" id="g-s"></div>
+      <div class="grp">Misc</div><div class="grid" id="g-e"></div>
+      <div class="grp sw2">Jumps <span class="seg sm"><button id="nj-a">↺ Anticlockwise</button><button id="nj-c">↻ Clockwise</button></span></div><div class="grid" id="g-j"></div>
+      <div class="grp sw2">Spins <span class="seg sm"><button id="ns-a">↺ Anticlockwise</button><button id="ns-c">↻ Clockwise</button></span></div><div class="grid" id="g-p"></div>
+    </details>
 
     <h2>Start</h2>
     <div class="flex">
@@ -248,6 +265,8 @@ const EL={
   crossroll:{n:'Cross roll',s:'XR',g:'s',f:1,x:1},
   change:{n:'Change of edge',s:'CE',g:'e',e:1},
   straight:{n:'Straight line',s:'St',g:'e',straight:1},
+  /* choreography on the spot: no edge, only a duration; the next element carries on from the same edge */
+  inplace:{n:'In place',s:'IP',g:'e',ip:1},
   /* jumps, as for an anticlockwise jumper (clockwise mirrors the feet) · to: take-off edges · land: landing edge · toe: toe-assisted · half: Axel's extra half · fixed: revolutions */
   axel:{n:'Axel',s:'A',g:'j',jump:1,to:['LFO'],land:'RBO',half:1},
   lutz:{n:'Lutz',s:'Lz',g:'j',jump:1,to:['LBO'],land:'RBO',toe:1},
@@ -272,6 +291,10 @@ const sparts=sg=>sg.parts&&sg.parts.length?sg.parts:SPINP.U;
 const sname=sg=>{const p=sparts(sg),cf=p.some((q,k)=>k&&!!q.back!=!!p[k-1].back);return(cf?'C':'')+(p.length>1?'Co':p[0].pos)+'Sp'+(sg.cw?' ↻':'')};
 const srev=sg=>sparts(sg).reduce((a,q)=>a+(+q.rev||0),0);
 const isStr=sg=>sg.el=='straight';
+const isIP=sg=>!!sg&&sg.el=='inplace';
+const ipD=sg=>typeof sg.d=='number'&&sg.d>0?sg.d:4;
+/* opening and closing poses: standing still before the first movement and after the last edge, 2 s unless set */
+const POSE={open:'Opening pose',close:'Closing pose'};
 const ROTS=[1,1.5,2,2.5,3,3.5,4], G=9.81, TS=.35, VDEF=3;
 const SAMPLE={start:{x:-4,y:-11.5,h:0,foot:'L',dir:'F',edge:'O'},segs:[
   {r:7,a:100,v:3.5},
@@ -336,9 +359,9 @@ const EXAMPLES=[
   {el:'bracket',r:6,a:20,v:2.6,ts:TS},
   {el:'change',r:6,a:40,v:3,note:'Finish on a strong right back outside edge'}
 ]},
-{title:'Short programme outline',notes:'Layout of the required elements, facing the judges where it matters.\nConnecting steps and stroking between elements are left out, so the timings here are only the elements themselves.',
+{title:'Short programme outline',open:{d:3,note:'Facing the judges, head down'},close:{d:3,note:'Arms up to the judges'},notes:'Layout of the required elements, facing the judges where it matters.\nConnecting steps and stroking between elements are left out, so the timings here are only the elements themselves.',
  start:{x:10,y:-12.5,h:0,foot:'R',dir:'B',edge:'O'},segs:[
-  {r:8,a:40,v:4,note:'Opening pose, then back crossovers'},
+  {r:8,a:40,v:4,note:'Back crossovers'},
   {el:'crossover',r:8,a:40,v:4.5},
   {el:'crossover',r:8,a:30,v:5},
   {el:'mohawk',r:12,a:20,v:5,note:'Step forward into the Axel'},
@@ -390,6 +413,7 @@ function apply(st,sg){
 function build(q){
   let st={foot:q.start.foot,dir:q.start.dir,edge:q.start.edge},x=q.start.x,y=q.start.y,h=q.start.h*D;
   return q.segs.map((sg,i)=>{
+    if(isIP(sg))return{i,sg,st:{...st},s:sense(st),R:1e4,pts:[[x,y],[x,y]],turn:null,cx:x,cy:y,hm:h,h1:h,mid:[x,y],ip:1};
     let turn=null;
     if(i>0&&EL[sg.el]){
       const s0=sense(st),T=[Math.cos(h),Math.sin(h)],N=[-T[1],T[0]],e=EL[sg.el];
@@ -432,7 +456,7 @@ function build(q){
     const m=str?4:Math.max(16,Math.ceil(sg.a/2)),pts=[];
     for(let k=0;k<=m;k++){const f=s*a*k/m,c=Math.cos(f),sn=Math.sin(f);pts.push([cx+vx*c-vy*sn,cy+vx*sn+vy*c])}
     const hm=h+s*a/2;h+=s*a;x=pts[m][0];y=pts[m][1];
-    return {i,sg,st:{...st},s,R:r,pts,turn,cx,cy,hm,mid:pts[m>>1]};
+    return {i,sg,st:{...st},s,R:r,pts,turn,cx,cy,hm,h1:h,mid:pts[m>>1]};
   });
 }
 
@@ -449,9 +473,11 @@ function cut(pts,c,d0,d1){const o=[at(pts,c,d0).p];for(let k=0;k<pts.length;k++)
 
 /* ---------- timing: speed per edge, eased to the next edge's speed ---------- */
 function timeline(B){
-  let t=0,d=0;const P=[],E=[];
+  let t=0,d=0;const P=[],E=[],p0=poseD('open'),p1=poseD('close'),S=seq.start;
+  if(p0>0){P.push({still:1,p:[S.x,S.y],h:S.h*D,st:B[0].st,i:-1,t0:0,dur:p0,d0:0});t=p0}
   B.forEach((b,i)=>{
-    const v0=spd(b.sg),v1=B[i+1]?spd(B[i+1].sg):v0,tu=b.turn;
+    if(b.ip){const dur=ipD(b.sg);P.push({still:1,p:b.pts[0],h:b.h1,st:b.st,i,t0:t,dur,d0:d});t+=dur;return}
+    const v0=spd(b.sg),v1=B[i+1]&&!B[i+1].ip?spd(B[i+1].sg):v0,tu=b.turn;
     if(tu){
       const e=EL[tu.el];
       if(tu.jump){
@@ -469,11 +495,14 @@ function timeline(B){
     const c=cumOf(b.pts),L=c[c.length-1],dur=Math.abs(v1-v0)<1e-6?L/v0:L/(v1-v0)*Math.log(v1/v0);
     P.push({pts:b.pts,c,L,d0:d,i,t0:t,dur,v0,v1,st:b.st});t+=dur;d+=L;
   });
-  return{P,E,T:t,D:d};
+  const T1=t,lb=B[B.length-1];
+  if(p1>0){P.push({still:1,p:lb.pts[lb.pts.length-1],h:lb.h1,st:lb.st,i:B.length,t0:t,dur:p1,d0:d});t+=p1}
+  return{P,E,T:t,D:d,T0:p0,T1};
 }
 function poseAt(tl,tau){
   tau=Math.max(0,Math.min(tl.T,tau));
   const pc=tl.P.find(q=>tau<=q.t0+q.dur)||tl.P[tl.P.length-1];
+  if(pc.still)return{p:pc.p,hd:pc.h,face:pc.h+(pc.st.dir=='B'?Math.PI:0),st:pc.st,i:pc.i,sp:0,dist:pc.d0,still:1};
   const lt=tau-pc.t0,k=(pc.v1-pc.v0)/(pc.L||1);
   let s=Math.abs(k)<1e-9?pc.v0*lt:pc.v0/k*(Math.exp(k*lt)-1);
   const a=at(pc.pts,pc.c,s),hd=Math.atan2(a.t[1],a.t[0]),back=d=>d=='B'?Math.PI:0;
@@ -489,6 +518,10 @@ function poseAt(tl,tau){
 let OPT={labels:false,dashes:false};try{Object.assign(OPT,JSON.parse(localStorage.getItem('skate-view-v1')||'{}'))}catch(e){}
 let seq,sel=0,mode='rink',undo=[],redo=[],editing=false,txtEd=false,PRN=0,TL=null,FS=1,ptime=0,playing=false,lastTs=0;
 const clone=o=>JSON.parse(JSON.stringify(o));
+const poseD=k=>{const o=seq[k];return o&&typeof o.d=='number'&&o.d>=0?o.d:2};
+const progT=()=>TL.T1-TL.T0, prog=t=>Math.max(0,Math.min(progT(),t-TL.T0));
+const isPose=i=>i<0||i>=seq.segs.length, poseKey=i=>i<0?'open':'close';
+const lastEdge=()=>{for(let k=seq.segs.length-1;k>=0;k--)if(!isIP(seq.segs[k]))return seq.segs[k]};
 function commit(){undo.push(JSON.stringify({seq,sel}));if(undo.length>150)undo.shift();redo=[];$('sample-note').hidden=true}
 function store(){try{localStorage.setItem('skate-cur-v1',JSON.stringify(seq))}catch(e){}}
 function savedList(){try{return JSON.parse(localStorage.getItem('skate-saved-v1')||'[]')}catch(e){return[]}}
@@ -509,22 +542,27 @@ function viewBox(B){
   return[cx-w/2,-cy-hh/2,w,hh];
 }
 
+/* the edge before item i, skipping any in-place items between them */
+const prevEdge=(B,i)=>{let j=i-1;while(j>0&&B[j].ip)j--;return j};
+const nextEdge=(B,i)=>{let j=i+1;while(j<B.length&&B[j].ip)j++;return j};
+
 /* How each turn or step is drawn as a blade tracing. Purely visual: turn points are enlarged with the view so they stay readable. */
 function tracings(B,fs){
   const C=B.map(b=>cumOf(b.pts)),Ls=C.map(c=>c[c.length-1]),trim=B.map(()=>({s:0,e:0})),vis=B.map(()=>null);
   B.forEach((b,i)=>{
     const tu=b.turn;if(!tu)return;
+    const j=prevEdge(B,i);
     const e=EL[tu.el],p=[tu.x,tu.y];
     if(e.cusp){
-      const lim=Math.min(Ls[i-1],Ls[i])*.45,hgt=Math.min(Math.max(b.sg.ts||TS,fs*1.1),lim*1.3),w=Math.min(hgt*.9,lim);
+      const lim=Math.min(Ls[j],Ls[i])*.45,hgt=Math.min(Math.max(b.sg.ts||TS,fs*1.1),lim*1.3),w=Math.min(hgt*.9,lim);
       const side=e.cusp*tu.s0,n=[tu.N[0]*side,tu.N[1]*side];
-      trim[i-1].e=w;trim[i].s=w;
-      vis[i]={k:'cusp',A:at(B[i-1].pts,C[i-1],Ls[i-1]-w),B:at(b.pts,C[i],w),ap:add(p,n,hgt),n,hgt,w};
+      trim[j].e=w;trim[i].s=w;
+      vis[i]={k:'cusp',A:at(B[j].pts,C[j],Ls[j]-w),B:at(b.pts,C[i],w),ap:add(p,n,hgt),n,hgt,w};
     }else if(e.f){
       const ov=Math.min(Math.max(.5,fs*1.2),Ls[i]*.4),off=Math.max(.18,fs*.32);
       const right=tu.prev.dir=='F'?[-tu.N[0],-tu.N[1]]:tu.N;
       let sd=b.st.foot=='R'?1:-1;if(e.x)sd=-sd;
-      const sv=[right[0]*sd,right[1]*sd],pb=B[i-1],ang=ov*.6/pb.R,tail=[],vx=p[0]-pb.cx,vy=p[1]-pb.cy;
+      const sv=[right[0]*sd,right[1]*sd],pb=B[j],ang=ov*.6/pb.R,tail=[],vx=p[0]-pb.cx,vy=p[1]-pb.cy;
       for(let k=0;k<=8;k++){const f=pb.s*ang*k/8,c=Math.cos(f),sn=Math.sin(f);tail.push([pb.cx+vx*c-vy*sn,pb.cy+vx*sn+vy*c])}
       trim[i].s=ov;
       vis[i]={k:'step',S:add(add(p,sv,off),tu.T,-ov*.25),E:at(b.pts,C[i],ov),T:tu.T,ov,off,sv,tail};
@@ -542,10 +580,18 @@ function draw(){
     [[-20,7],[-20,-7],[20,7],[20,-7]].map(([x,y])=>`<circle class="mark" cx="${x}" cy="${y}" r="4.5"/><circle class="dot" cx="${x}" cy="${y}" r=".3"/>`).join('')+
     [[-7,7],[-7,-7],[7,7],[7,-7],[0,0]].map(([x,y])=>`<circle class="dot" cx="${x}" cy="${y}" r=".3"/>`).join('')+
     `<rect class="judges" x="-7" y="-17.6" width="14" height="1.9" rx=".5"/><text class="jl" x="0" y="-16.62" font-size="1.15">Judges</text>`;
-  let top='',hits='',out=false;
+  let top='',hits='',ips='',out=false;
   const cls=st=>`tr${st.edge=='I'?' in':''}`;
   B.forEach((b,i)=>{
-    const c=fcol(b.st.foot),v=vis[i],nv=vis[i+1];
+    if(b.ip){
+      const m=b.pts[0],r=fs*.95,cxy=`cx="${m[0].toFixed(3)}" cy="${(-m[1]).toFixed(3)}"`;
+      if(i==sel)g+=`<circle class="halo" ${cxy} r="${r.toFixed(2)}"/>`;
+      ips+=`<circle class="ipc" ${cxy} r="${r.toFixed(2)}"/><text class="lbl tl" x="${m[0].toFixed(2)}" y="${(-m[1]).toFixed(2)}" font-size="${(fs*.8).toFixed(2)}">IP</text>`;
+      if(PRN)ips+=`<text class="lbl tl" x="${m[0].toFixed(2)}" y="${(-m[1]-r-fs*.6).toFixed(2)}" font-size="${(fs*.85).toFixed(2)}">#${i+1}</text>`;
+      hits+=`<circle class="hit" data-i="${i}" ${cxy} r="${r.toFixed(2)}" tabindex="0" role="button" aria-label="Item ${i+1}, in place ${fmt(ipD(b.sg))} s"/>`;
+      return;
+    }
+    const c=fcol(b.st.foot),v=vis[i],nv=vis[nextEdge(B,i)];
     if(b.pts.some(p=>!inRink(p))||(b.turn&&b.turn.pts&&b.turn.pts.some(p=>!inRink(p))))out=true;
     if(i==sel)g+=`<path class="halo" d="${poly(b.pts)}"/>`;
     // the edge itself, trimmed where a turn tracing takes over
@@ -603,9 +649,10 @@ function draw(){
   g+=`<circle cx="${s0[0]}" cy="${-s0[1]}" r="${(fs*.4).toFixed(2)}" fill="var(--ink)"/>`;
   top+=`<text class="lbl tl" x="${s0[0]}" y="${(-s0[1]-fs*1.1).toFixed(2)}" font-size="${(fs*.85).toFixed(2)}">Start</text>`;
   svg.classList.toggle('dash',OPT.dashes);
-  svg.innerHTML=g+hits+`<g style="stroke-width:${(fs*.22).toFixed(2)}">${top}</g><g id="sk"></g>`;
+  svg.innerHTML=g+`<g style="stroke-width:${(fs*.22).toFixed(2)}">${ips}</g>`+hits+`<g style="stroke-width:${(fs*.22).toFixed(2)}">${top}</g><g id="sk"></g>`;
   $('warn').textContent=out?'Part of the sequence leaves the rink: drag the ice to move the start, or shorten some edges.':'';
   TL=timeline(B);FS=fs;if(ptime>TL.T)ptime=TL.T;
+  $('scrub').max=Math.max(1,Math.round(TL.T*10));
   drawSkater();
   return B;
 }
@@ -618,8 +665,9 @@ function drawSkater(){
   g.innerHTML=`<circle class="skring" cx="${p[0].toFixed(3)}" cy="${(-p[1]).toFixed(3)}" r="${(FS*1.4).toFixed(2)}"/>`+
     `<path class="face" d="M${P(p)}L${P(tip)}M${P(add(add(tip,f,-hl),fn,hl*.7))}L${P(tip)}L${P(add(add(tip,f,-hl),fn,-hl*.7))}"/>`+
     `<path class="blade" fill="${fcol(q.st.foot)}"${q.air?' fill-opacity=".25" stroke-dasharray="2 3"':''} d="M${P(add(add(p,t,bl),n,bw*.3))}Q${P(add(p,t,bl*1.25))} ${P(add(add(p,t,bl),n,-bw*.3))}L${P(add(add(p,t,-bl),n,-bw*.5))}L${P(add(add(p,t,-bl),n,bw*.5))}Z"/>`;
-  if(document.activeElement!==$('scrub'))$('scrub').value=TL.T?Math.round(ptime/TL.T*1000):0;
-  $('clock').textContent=`${ptime.toFixed(1)} / ${TL.T.toFixed(1)} s · ${fmt(q.sp)} m/s`;
+  if(document.activeElement!==$('scrub'))$('scrub').value=Math.round(ptime*10);
+  const PT=progT().toFixed(1);
+  $('clock').textContent=q.still&&isPose(q.i)?`${POSE[poseKey(q.i)]} · ${PT} s`:`${prog(ptime).toFixed(1)} / ${PT} s · ${fmt(q.sp)} m/s`;
   $('totals').textContent=totals(ptime>1e-6?q:null);
   return q;
 }
@@ -641,8 +689,9 @@ function frame(ts){
 
 /* ---------- totals: whole sequence, plus progress while playing or scrubbing ---------- */
 function totals(q){
-  const n=seq.segs.length,e=`${n} edge${n==1?'':'s'}`,T=TL.T.toFixed(1),D=TL.D.toFixed(1);
-  return q?`${e} · ${ptime.toFixed(1)} / ${T} s · ${Math.min(q.dist,TL.D).toFixed(1)} / ${D} m`:`${e} · ${T} s · ${D} m`;
+  const n=seq.segs.filter(g=>!isIP(g)).length,e=`${n} edge${n==1?'':'s'}`,T=progT().toFixed(1),D=TL.D.toFixed(1);
+  const ps=` · + ${fmt(poseD('open'))} s opening, ${fmt(poseD('close'))} s closing pose`;
+  return(q?`${e} · ${prog(ptime).toFixed(1)} / ${T} s · ${Math.min(q.dist,TL.D).toFixed(1)} / ${D} m`:`${e} · ${T} s programme · ${D} m`)+ps;
 }
 
 /* ---------- music: a local audio file played in step with the preview; never uploaded ---------- */
@@ -673,6 +722,7 @@ function renderMusic(){
   // the loaded file belongs to the session, so any sequence shown now plays it
   if(AU){if(!seq.music)seq.music={name:AUname,start:0};else seq.music.name=AUname}
   const m=seq.music,has=!!AU;
+  $('set-sum').textContent=m?'♪ '+m.name:'';
   $('mus-tools').hidden=!has;$('mus-ctl').hidden=!m;
   $('mus-name').textContent=has?`♪ ${m.name}${AU.duration?' · '+mmss(AU.duration):''}`:
     m?`Add “${m.name}” again to hear it: drop it on the rink or choose it.`:'Drop an audio file on the rink to play music with the preview.';
@@ -691,7 +741,7 @@ function setMusStart(t){
 /* ---------- share: the whole sequence packed into the link ---------- */
 const SHARE_BASE='https://staafl.github.io/icemage/';
 function shareLink(){
-  const j=JSON.stringify({title:seq.title,notes:seq.notes,start:seq.start,segs:seq.segs,music:seq.music,nj:seq.nj,ns:seq.ns});
+  const j=JSON.stringify({title:seq.title,notes:seq.notes,open:seq.open,close:seq.close,start:seq.start,segs:seq.segs,music:seq.music,nj:seq.nj,ns:seq.ns});
   const b=btoa(unescape(encodeURIComponent(j))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   const here=/^https?:$/.test(location.protocol)&&/(github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname)?location.origin+location.pathname:SHARE_BASE;
   return here+'#s='+b;
@@ -702,7 +752,9 @@ function readShared(){
     const o=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));
     if(!o||!o.start||!Array.isArray(o.segs)||!o.segs.length||o.segs.some(g=>!g||(g.el&&!EL[g.el])))return null;
     for(const k of['title','notes'])if(o[k]!=null&&typeof o[k]!='string')delete o[k];
-    o.segs.forEach(g=>{if(g.note!=null&&typeof g.note!='string')delete g.note});
+    if(o.segs.every(isIP))return null;
+    o.segs.forEach(g=>{if(g.note!=null&&typeof g.note!='string')delete g.note;if(isIP(g)&&!(typeof g.d=='number'&&g.d>0&&g.d<=60))g.d=4});
+    for(const k of['open','close']){const v=o[k];if(v==null)continue;if(typeof v!='object'||!(typeof v.d=='number'&&v.d>=0&&v.d<=30)){delete o[k];continue}if(v.note!=null&&typeof v.note!='string')delete v.note}
     return o;
   }catch(e){return null}
 }
@@ -722,7 +774,7 @@ function audioTap(){
 function snapCSS(){
   // resolve the theme colours and copy the rink's own rules, so the SVG renders the same outside the page
   const vars=['bg','ink','mut','card','ice','line','lf','rf','acc'].map(v=>{const d=document.createElement('i');d.style.color=`var(--${v})`;document.body.appendChild(d);const c=getComputedStyle(d).color;d.remove();return`--${v}:${c}`}).join(';');
-  const want=/^(\.ice|\.mark|\.tr|\.dash \.tr\.in|\.air|\.dot|\.judges|\.jl|\.lbl|\.tl|\.skring|\.blade|\.face|\.arw)$/;let css='';
+  const want=/^(\.ipc|\.ice|\.mark|\.tr|\.dash \.tr\.in|\.air|\.dot|\.judges|\.jl|\.lbl|\.tl|\.skring|\.blade|\.face|\.arw)$/;let css='';
   for(const sh of document.styleSheets){let rs;try{rs=sh.cssRules}catch(e){continue}for(const r of rs)if(r.selectorText&&want.test(r.selectorText))css+=r.cssText}
   return`svg{${vars}}${css}.halo,.hit{display:none}`;
 }
@@ -778,9 +830,9 @@ function recPaint(){
     cx.drawImage(img,0,TOP,W,H-TOP);
     cx.fillStyle=r.col.ink;cx.textBaseline='alphabetic';
     cx.font='700 32px "Space Grotesk",system-ui,sans-serif';cx.textAlign='left';cx.fillText(seq.title||'Ice Mage',32,42,W-360);
-    const sg=seq.segs[q.i];
-    cx.font='500 20px Inter,system-ui,sans-serif';cx.fillStyle=r.col.mut;cx.fillText(q.i?`${elName(sg,1)} → ${code(q.st)}`:`Start · ${code(q.st)}`,32,70,W-360);
-    cx.textAlign='right';cx.fillStyle=r.col.ink;cx.font='700 30px "Space Grotesk",system-ui,sans-serif';cx.fillText(`${mmss(ptime)} / ${mmss(TL.T)}`,W-32,42);
+    const sg=seq.segs[q.i],cap=isPose(q.i)?POSE[poseKey(q.i)]:isIP(sg)?`In place · ${code(q.st)}`:sg.el?`${elName(sg,1)} → ${code(q.st)}`:`Start · ${code(q.st)}`;
+    cx.font='500 20px Inter,system-ui,sans-serif';cx.fillStyle=r.col.mut;cx.fillText(cap,32,70,W-360);
+    cx.textAlign='right';cx.fillStyle=r.col.ink;cx.font='700 30px "Space Grotesk",system-ui,sans-serif';cx.fillText(`${mmss(prog(ptime))} / ${mmss(progT())}`,W-32,42);
     URL.revokeObjectURL(url);r.busy=false;
   };
   img.onerror=()=>{URL.revokeObjectURL(url);r.busy=false};
@@ -793,30 +845,35 @@ function elName(sg,long){
   if(e.jump)return long?`${jname(sg)} (${e.n}, ${jrev(sg)} rev)`:jname(sg);
   if(e.spin)return long?`${sname(sg)} (${sparts(sg).map(q=>`${POS[q.pos]} ${q.rev}${q.back?' back':''}`).join(' → ')})`:`${sname(sg)} ${srev(sg)}`;
   if(isStr(sg))return long?`Straight line ${fmt(sg.len||5)} m`:'Straight';
+  if(isIP(sg))return`In place ${fmt(ipD(sg))} s`;
   return e.n+(sg.el=='twizzle'?(long?` (${sg.rot||1} rot)`:' '+(sg.rot||1)):'');
 }
 
 /* ---------- panel ---------- */
 function info(i){
-  const sg=seq.segs[i],v0=spd(sg),v1=seq.segs[i+1]?spd(seq.segs[i+1]):v0,vm=Math.max(v0,v1);
+  const sg=seq.segs[i];
+  if(isIP(sg))return{len:0,dur:ipD(sg),lean:0};
+  const nx=seq.segs[i+1],v0=spd(sg),v1=nx&&!isIP(nx)?spd(nx):v0,vm=Math.max(v0,v1);
   const R=isStr(sg)?1e4:sg.r;
   return{len:isStr(sg)?(sg.len||5):sg.r*sg.a*D,dur:TL?TL.P.filter(q=>q.i==i).reduce((s,q)=>s+q.dur,0):0,lean:Math.atan(vm*vm/(G*R))/D};
 }
 function render(){
   const B=draw(),end=B[B.length-1].st;
-  if(sel>=B.length)sel=B.length-1;
+  sel=Math.max(-1,Math.min(sel,B.length));
   $('now-code').textContent=code(end);
   $('now-code').style.color=fcol(end.foot);
   $('now-desc').textContent=desc(end);
   for(const gr of['t','s','e'])
-    $('g-'+gr).innerHTML=Object.entries(EL).filter(([,e])=>e.g==gr).map(([k,e])=>`<button data-el="${k}"><b>${e.n}</b><span>→ ${code(apply(end,{el:k,rot:k=='twizzle'?1:0}))}</span></button>`).join('');
+    $('g-'+gr).innerHTML=Object.entries(EL).filter(([,e])=>e.g==gr).map(([k,e])=>`<button data-el="${k}"><b>${e.n} (${e.s})</b><span>${e.ip?'stays on '+code(end):'→ '+code(apply(end,{el:k,rot:k=='twizzle'?1:0}))}</span></button>`).join('');
   const jcw=seq.nj=='cw',scw=seq.ns=='cw';
   $('g-j').innerHTML=Object.entries(EL).filter(([,e])=>e.jump).map(([k,e])=>{
     const need=e.to.map(c=>mc(c,jcw)),ok=need.includes(code(end));
-    return`<button data-el="${k}"${ok?'':' disabled'}><b>${e.n}</b><span>${ok?'→ '+mc(e.land,jcw):'needs '+need.join('/')}</span></button>`}).join('');
-  $('g-p').innerHTML=Object.keys(SPINP).map(k=>`<button data-spin="${k}"><b>${k=='combo'?'Combination':POS[k]}</b><span>→ ${mc('RBO',scw)}</span></button>`).join('');
+    return`<button data-el="${k}"${ok?'':' disabled'}><b>${e.n} (${e.s})</b><span>${ok?'→ '+mc(e.land,jcw):'needs '+need.join('/')}</span></button>`}).join('');
+  $('g-p').innerHTML=Object.keys(SPINP).map(k=>`<button data-spin="${k}"><b>${k=='combo'?'Combination':POS[k]} (${sname({parts:SPINP[k]})})</b><span>→ ${mc('RBO',scw)}</span></button>`).join('');
   for(const[id,on]of[['nj-a',!jcw],['nj-c',jcw],['ns-a',!scw],['ns-c',scw]])$(id).setAttribute('aria-pressed',on);
-  $('list').innerHTML=B.map(b=>`<li>${b.i?'<span class="arr">›</span>':''}<button data-i="${b.i}" class="${b.i==sel?'on':''}">${b.i?esc(elName(b.sg))+' →':''}<b style="color:${fcol(b.st.foot)}">${code(b.st)}</b>${b.turn&&b.turn.bad?'<span class="st">wrong edge</span>':''}${info(b.i).lean>50?'<span class="st">steep</span>':''}${b.sg.note?`<span class="nt" title="${esc(b.sg.note)}" aria-label="Has a note">✎</span>`:''}</button></li>`).join('');
+  const pli=k=>{const i=k=='open'?-1:B.length,o=seq[k];return`<li>${i<0?'':'<span class="arr">›</span>'}<button data-i="${i}" class="${i==sel?'on':''}">${POSE[k]} · ${fmt(poseD(k))} s${o&&o.note?`<span class="nt" title="${esc(o.note)}" aria-label="Has a note">✎</span>`:''}</button></li>`};
+  $('list').innerHTML=pli('open')+B.map(b=>b.ip?`<li><span class="arr">›</span><button data-i="${b.i}" class="${b.i==sel?'on':''}">In place · ${fmt(ipD(b.sg))} s${b.sg.note?`<span class="nt" title="${esc(b.sg.note)}" aria-label="Has a note">✎</span>`:''}</button></li>`:
+    `<li><span class="arr">›</span><button data-i="${b.i}" class="${b.i==sel?'on':''}">${b.sg.el?esc(elName(b.sg))+' →':''}<b style="color:${fcol(b.st.foot)}">${code(b.st)}</b>${b.turn&&b.turn.bad?'<span class="st">wrong edge</span>':''}${info(b.i).lean>50?'<span class="st">steep</span>':''}${b.sg.note?`<span class="nt" title="${esc(b.sg.note)}" aria-label="Has a note">✎</span>`:''}</button></li>`).join('')+pli('close');
   $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
   const st=seq.start;
   for(const[k,v]of[['sf',st.foot],['sd',st.dir],['se',st.edge]])for(const o of k=='sf'?'LR':k=='sd'?'FB':'OI')$(`${k}-${o}`).setAttribute('aria-pressed',o==v);
@@ -828,26 +885,44 @@ function render(){
   store();
 }
 
+const navBtns=(B,del)=>`<div class="flex" style="margin-top:10px"><button id="sel-prev"${sel>-1?'':' disabled'}>‹ Previous</button><button id="sel-next"${sel<B.length?'':' disabled'}>Next ›</button>${del?'<button id="sel-del">Remove this element</button>':''}</div>`;
+const noteBox=(o,ph)=>`<label class="grp" for="sel-note" style="display:block">Note</label><textarea id="sel-note" rows="2" placeholder="${ph}">${esc(o&&o.note||'')}</textarea>`;
+const durRow=(id,v,mn,mx)=>`<div class="row"><label for="${id}">Duration</label><input type="range" id="${id}" min="${mn}" max="${mx}" step="0.5" value="${v}"><output id="${id}-o">${fmt(v)} s</output></div>`;
+/* the object a note belongs to: a pose lives on the sequence, everything else on its segment */
+function noteHost(make){if(!isPose(sel))return seq.segs[sel];const k=poseKey(sel);if(make&&!seq[k])seq[k]={d:poseD(k)};return seq[k]}
 function renderSel(B){
+  const n=B.length;
+  if(isPose(sel)){
+    const k=poseKey(sel);
+    $('sel-sum').textContent=POSE[k];
+    $('sel').innerHTML=`<p class="sub">${k=='open'?'Standing still at the start before the first movement.':'Holding still after the last edge.'} Not counted in programme time.</p>`+
+      durRow('sel-pd',poseD(k),0,30)+noteBox(seq[k],k=='open'?'e.g. facing the judges, arms low':'e.g. arms up, head to the judges')+navBtns(B,false);
+    return;
+  }
   const b=B[sel],sg=b.sg,v=spd(sg);
-  $('sel-title').textContent=`Selected: edge ${sel+1} of ${B.length}`;
-  const elOpts=Object.entries(EL).map(([k,e])=>`<option value="${k}"${k==sg.el?' selected':''}>${e.n}</option>`).join('');
+  $('sel-sum').textContent=`${sel+1} of ${n} · ${b.ip?'In place':sg.el?elName(sg)+' → '+code(b.st):'Start '+code(b.st)}`;
+  if(b.ip){
+    $('sel').innerHTML=`<p class="sub">Choreography in place: the skater stays on the spot, still on <b style="color:${fcol(b.st.foot)}">${code(b.st)}</b>. Counts as programme time.</p>`+
+      durRow('sel-ipd',ipD(sg),.5,60)+noteBox(sg,'e.g. arm sequence, head turn on the accent')+navBtns(B,true);
+    return;
+  }
+  const elOpts=Object.entries(EL).filter(([,e])=>!e.ip).map(([k,e])=>`<option value="${k}"${k==sg.el?' selected':''}>${e.n} (${e.s})</option>`).join('');
   let h=`<p class="sub"><b style="color:${fcol(b.st.foot)}">${code(b.st)}</b> · ${desc(b.st)}</p>`;
-  if(sel>0)h+=`<div class="row"><label for="sel-el">Entered by</label><select id="sel-el" style="grid-column:span 2">${elOpts}</select></div>`;
+  if(sg.el)h+=`<div class="row"><label for="sel-el">Entered by</label><select id="sel-el" style="grid-column:span 2">${elOpts}</select></div>`;
   if(sg.el=='twizzle'){
     h+=`<div class="row"><label for="sel-rot">Rotations</label><select id="sel-rot" style="grid-column:span 2">${ROTS.map(r=>`<option${r==(sg.rot||1)?' selected':''}>${r}</option>`).join('')}</select></div>`;
     h+=`<div class="row"><label for="sel-exit">Exit edge</label><select id="sel-exit" style="grid-column:span 2"><option value="auto">Natural exit</option><option value="O"${sg.exit=='O'?' selected':''}>Outside</option><option value="I"${sg.exit=='I'?' selected':''}>Inside</option></select></div>`;
   }
   const e=EL[sg.el]||{};
-  if(sel>0&&(e.jump||e.spin))h+=`<div class="row"><label>Rotates</label><span class="seg sm" style="grid-column:span 2"><button id="sel-ccw" aria-pressed="${!sg.cw}">↺ Anticlockwise</button><button id="sel-cw" aria-pressed="${!!sg.cw}">↻ Clockwise</button></span></div>`;
-  if(sel>0&&e.jump&&!e.fixed)h+=`<div class="row"><label for="sel-n">Rotations</label><select id="sel-n" style="grid-column:span 2">${[1,2,3,4].map(n=>`<option value="${n}"${n==(sg.n||1)?' selected':''}>${n}${e.s} · ${n+(e.half?.5:0)} rev</option>`).join('')}</select></div>`;
-  if(sel>0&&e.jump){const tu=b.turn;h+=tu.bad?`<p class="warn">Take-off needs ${tu.need.join(' or ')}, but the edge before ends on ${code(tu.prev)}.</p>`:'';h+=`<p class="sub">In the air ${fmt(tu.ta)} s, about ${fmt(spd(sg)*tu.ta)} m. Radius, length and speed below are for the landing edge.</p>`}
-  if(sel>0&&e.spin){
+  if(sg.el&&(e.jump||e.spin))h+=`<div class="row"><label>Rotates</label><span class="seg sm" style="grid-column:span 2"><button id="sel-ccw" aria-pressed="${!sg.cw}">↺ Anticlockwise</button><button id="sel-cw" aria-pressed="${!!sg.cw}">↻ Clockwise</button></span></div>`;
+  if(sg.el&&e.jump&&!e.fixed)h+=`<div class="row"><label for="sel-n">Rotations</label><select id="sel-n" style="grid-column:span 2">${[1,2,3,4].map(n=>`<option value="${n}"${n==(sg.n||1)?' selected':''}>${n}${e.s} · ${n+(e.half?.5:0)} rev</option>`).join('')}</select></div>`;
+  if(sg.el&&e.jump){const tu=b.turn;h+=tu.bad?`<p class="warn">Take-off needs ${tu.need.join(' or ')}, but the edge before ends on ${code(tu.prev)}.</p>`:'';h+=`<p class="sub">In the air ${fmt(tu.ta)} s, about ${fmt(spd(sg)*tu.ta)} m. Radius, length and speed below are for the landing edge.</p>`}
+  if(sg.el&&e.spin){
     const ps=sparts(sg),fl=bk=>mc(bk?'RBO':'LBI',sg.cw)[0];
     h+=`<div class="grp">Positions · ${fmt(srev(sg)/SPIN_RATE)} s at ${SPIN_RATE} rev/s</div>`+ps.map((q,k)=>`<div class="prow"><select data-part="${k}" data-k="pos" aria-label="Position ${k+1}">${Object.entries(POS).map(([c,n])=>`<option value="${c}"${c==q.pos?' selected':''}>${n}</option>`).join('')}</select><input type="number" data-part="${k}" data-k="rev" min="1" max="30" step="1" value="${q.rev}" aria-label="Revolutions"><select data-part="${k}" data-k="back" aria-label="Foot"><option value="0"${q.back?'':' selected'}>Forward (${fl(0)})</option><option value="1"${q.back?' selected':''}>Back (${fl(1)})</option></select><button data-prm="${k}"${ps.length>1?'':' disabled'} aria-label="Remove position ${k+1}">✕</button></div>`).join('')+
       `<div class="flex"><button id="sel-padd"${ps.length<4?'':' disabled'}>Add position</button></div><p class="sub">Radius, length and speed below are for the exit edge.</p>`;
   }
-  if(sel>0&&EL[sg.el].cusp)h+=`<div class="row"><label for="sel-ts">Turn size</label><input type="range" id="sel-ts" min="0.2" max="0.6" step="0.05" value="${sg.ts||TS}"><output id="sel-ts-o">${Math.round((sg.ts||TS)*100)} cm</output></div>`;
+  if(sg.el&&EL[sg.el].cusp)h+=`<div class="row"><label for="sel-ts">Turn size</label><input type="range" id="sel-ts" min="0.2" max="0.6" step="0.05" value="${sg.ts||TS}"><output id="sel-ts-o">${Math.round((sg.ts||TS)*100)} cm</output></div>`;
   if(isStr(sg))h+=`<div class="row"><label for="sel-len">Length</label><input type="range" id="sel-len" min="1" max="20" step="0.5" value="${sg.len||5}"><output id="sel-len-o">${fmt(sg.len||5)} m</output></div>`;
   else{
   h+=`<div class="row"><label for="sel-r">Radius</label><input type="range" id="sel-r" min="1" max="15" step="0.5" value="${sg.r}"><output id="sel-r-o">${fmt(sg.r)} m</output></div>`;
@@ -855,12 +930,13 @@ function renderSel(B){
   }
   h+=`<div class="row"><label for="sel-v">Speed m/s</label><input type="range" id="sel-v" min="0.5" max="8" step="0.1" value="${v}"><input type="number" id="sel-v-n" min="0.5" max="8" step="0.1" value="${v}" aria-label="Speed in metres per second"></div>`;
   h+=`<p class="sub" id="sel-info"></p><p class="warn" id="sel-warn"></p>`;
-  h+=`<label class="grp" for="sel-note" style="display:block">Note</label><textarea id="sel-note" rows="2" placeholder="e.g. arms open, on the accent at 0:42">${esc(sg.note||'')}</textarea>`;
-  h+=`<div class="flex" style="margin-top:10px"><button id="sel-prev"${sel?'':' disabled'}>‹ Previous</button><button id="sel-next"${sel<B.length-1?'':' disabled'}>Next ›</button>${sel?'<button id="sel-del">Remove this edge</button>':''}</div>`;
+  h+=noteBox(sg,'e.g. arms open, on the accent at 0:42');
+  h+=navBtns(B,!!sg.el);
   $('sel').innerHTML=h;
   updInfo();
 }
 function updInfo(){
+  if(!$('sel-info'))return;
   const f=info(sel);
   $('sel-info').textContent=`≈ ${fmt(f.len)} m along the ice · ${fmt(f.dur)} s · lean up to ${Math.round(f.lean)}°`;
   $('sel-warn').textContent=f.lean>50?'More than 50° of lean is very hard to hold: slow down or widen the curve.':'';
@@ -871,14 +947,20 @@ function renderSaved(){
   $('saved').innerHTML=l.length?l.map((s,i)=>`<li><span>${esc(s.name)}</span><button data-load="${i}">Load</button><button data-del="${i}">Delete</button></li>`).join(''):'<li><span class="sub">Nothing saved yet.</span></li>';
 }
 
-const asText=()=>(seq.title?seq.title+'\n':'')+(seq.notes?seq.notes+'\n\n':seq.title?'\n':'')+build(seq).map(b=>(b.i?elName(b.sg,1)+' → ':'')+`${code(b.st)} `+(isStr(b.sg)?`${fmt(b.sg.len||5)} m straight`:`${fmt(b.sg.r)} m / ${b.sg.a}°`)+` / ${fmt(spd(b.sg))} m/s`+(b.sg.note?` · ${b.sg.note.replace(/\s*\n\s*/g,' ')}`:'')).join('\n')+'\n'+totals(null);
+const nl=t=>t?` · ${t.replace(/\s*\n\s*/g,' ')}`:'';
+const poseLine=k=>`${POSE[k]} ${fmt(poseD(k))} s`+nl(seq[k]&&seq[k].note);
+const asText=()=>(seq.title?seq.title+'\n':'')+(seq.notes?seq.notes+'\n\n':seq.title?'\n':'')+[poseLine('open'),...build(seq).map(b=>b.ip?elName(b.sg)+nl(b.sg.note):(b.sg.el?elName(b.sg,1)+' → ':'')+`${code(b.st)} `+(isStr(b.sg)?`${fmt(b.sg.len||5)} m straight`:`${fmt(b.sg.r)} m / ${b.sg.a}°`)+` / ${fmt(spd(b.sg))} m/s`+nl(b.sg.note)),poseLine('close')].join('\n')+'\n'+totals(null);
 
 /* ---------- print: a light, static page with the whole rink, numbered edges and a table ---------- */
 function buildPrint(){
   const km=mode;mode='rink';PRN=1;const B=draw(),art=svg.innerHTML;PRN=0;mode=km;draw();
   const starts=B.map(b=>{const q=TL.P.find(p=>p.i==b.i);return q?q.t0:0}),mu=seq.music;
+  // Starts is programme time (from the first movement); Music is the position in the track, poses included
+  const tc=(t,pose)=>`<td class="n">${pose?'—':mmss(prog(t))}</td>${mu?`<td class="n">${mmss(mstart()+t)}</td>`:''}`;
+  const prow=(k,t)=>`<tr><td class="n"></td><td>${POSE[k]}</td><td>—</td><td class="n">${fmt(poseD(k))} s hold</td><td class="n">—</td>${tc(t,1)}<td class="nt">${esc(seq[k]&&seq[k].note||'')}</td></tr>`;
   const shape=sg=>isStr(sg)?`${fmt(sg.len||5)} m straight`:`r ${fmt(sg.r)} m · ${sg.a}° · ${fmt(sg.r*sg.a*D)} m`;
-  const rows=B.map(b=>`<tr><td class="n">${b.i+1}</td><td>${b.i?esc(elName(b.sg,1)):'Start'}${b.turn&&b.turn.bad?' <b>(wrong edge)</b>':''}</td><td style="color:${fcol(b.st.foot)};font-weight:700">${code(b.st)}</td><td class="n">${shape(b.sg)}</td><td class="n">${fmt(spd(b.sg))} m/s</td><td class="n">${mmss(starts[b.i])}</td>${mu?`<td class="n">${mmss(mstart()+starts[b.i])}</td>`:''}<td class="nt">${esc(b.sg.note||'')}</td></tr>`).join('');
+  const rows=prow('open',0)+B.map(b=>b.ip?`<tr><td class="n">${b.i+1}</td><td>In place</td><td>—</td><td class="n">${fmt(ipD(b.sg))} s in place</td><td class="n">—</td>${tc(starts[b.i])}<td class="nt">${esc(b.sg.note||'')}</td></tr>`:
+    `<tr><td class="n">${b.i+1}</td><td>${b.sg.el?esc(elName(b.sg,1)):'Start'}${b.turn&&b.turn.bad?' <b>(wrong edge)</b>':''}</td><td style="color:${fcol(b.st.foot)};font-weight:700">${code(b.st)}</td><td class="n">${shape(b.sg)}</td><td class="n">${fmt(spd(b.sg))} m/s</td>${tc(starts[b.i])}<td class="nt">${esc(b.sg.note||'')}</td></tr>`).join('')+prow('close',TL.T1);
   const day=new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});
   $('printout').innerHTML=`<h1>${esc(seq.title||'Untitled programme')}</h1><p class="meta">Ice Mage · ${day} · ${totals(null)}${mu?` · music: ${esc(mu.name)} from ${mmss(mstart())}`:''}</p>`+
     (seq.notes?`<p class="pn">${esc(seq.notes)}</p>`:'')+
@@ -889,15 +971,20 @@ function buildPrint(){
 /* ---------- events ---------- */
 document.querySelector('.panel').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.el=='inplace'){
+    // after the opening pose (or an in-place item right after it) it goes in at the start; otherwise at the end
+    commit();const lead=sel==-1||(sel>=0&&sel<seq.segs.length&&seq.segs.slice(0,sel+1).every(isIP)),k=lead?sel+1:seq.segs.length;
+    seq.segs.splice(k,0,{el:'inplace',d:4});sel=k;render();return;
+  }
   if(t.dataset.el){
-    commit();const last=seq.segs[seq.segs.length-1],k=t.dataset.el;
+    commit();const last=lastEdge(),k=t.dataset.el;
     const ns={el:k,r:last.r||6,a:EL[k].coil?60:90,v:spd(last)};if(k=='twizzle')ns.rot=1;if(EL[k].cusp)ns.ts=TS;
     if(EL[k].straight)ns.len=5;
     if(EL[k].jump){ns.cw=seq.nj=='cw';if(!EL[k].fixed)ns.n=1;ns.r=Math.max(ns.r,6)}
     seq.segs.push(ns);sel=seq.segs.length-1;render();return;
   }
   if(t.dataset.spin){
-    commit();const last=seq.segs[seq.segs.length-1];
+    commit();const last=lastEdge();
     seq.segs.push({el:'spin',parts:clone(SPINP[t.dataset.spin]),cw:seq.ns=='cw',r:5,a:90,v:Math.min(spd(last),2.5)});sel=seq.segs.length-1;render();return;
   }
   if(t.dataset.prm){commit();seq.segs[sel].parts=clone(sparts(seq.segs[sel]));seq.segs[sel].parts.splice(+t.dataset.prm,1);render();return}
@@ -909,7 +996,7 @@ document.querySelector('.panel').addEventListener('click',e=>{
   if(id=='sel-padd'){commit();const sg=seq.segs[sel],ps=sg.parts=clone(sparts(sg)),lp=ps[ps.length-1];ps.push({pos:'U',rev:3,back:lp.back});render();return}
   if(id=='sel-prev'){sel--;render()}
   else if(id=='sel-next'){sel++;render()}
-  else if(id=='sel-del'){commit();seq.segs.splice(sel,1);sel=Math.max(0,sel-1);render()}
+  else if(id=='sel-del'){if(isPose(sel)||!seq.segs[sel].el)return;commit();seq.segs.splice(sel,1);sel=Math.max(-1,sel-1);render()}
   else if(/^s[fde]-/.test(id)){commit();const[k,v]=id.split('-');seq.start[{sf:'foot',sd:'dir',se:'edge'}[k]]=v;render()}
   else if(id=='st-c'){
     commit();const B=build(seq);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
@@ -926,10 +1013,10 @@ document.querySelector('.panel').addEventListener('click',e=>{
   }
 });
 
-const LIVE=['sel-r','sel-a','st-h','sel-v','sel-v-n','sel-ts','sel-len'];
+const LIVE=['sel-r','sel-a','st-h','sel-v','sel-v-n','sel-ts','sel-len','sel-pd','sel-ipd'];
 document.querySelector('.panel').addEventListener('input',e=>{
   const id=e.target.id,sg=seq.segs[sel],val=+e.target.value;
-  if(id=='sel-note'){if(!txtEd){commit();txtEd=true}const v=e.target.value;if(v.trim())sg.note=v;else delete sg.note;store();return}
+  if(id=='sel-note'){if(!txtEd){commit();txtEd=true}const v=e.target.value,o=noteHost(true);if(v.trim())o.note=v;else delete o.note;store();return}
   if(!LIVE.includes(id))return;
   if(id=='sel-v-n'&&!(val>=.5&&val<=8))return;
   if(!editing){commit();editing=true}
@@ -940,6 +1027,8 @@ document.querySelector('.panel').addEventListener('input',e=>{
   if(id=='sel-len'){sg.len=val;$('sel-len-o').textContent=fmt(val)+' m'}
   if(id=='sel-ts'){sg.ts=val;$('sel-ts-o').textContent=Math.round(val*100)+' cm'}
   if(id=='st-h'){seq.start.h=val;$('st-h-o').textContent=val+'°'}
+  if(id=='sel-pd'){noteHost(true).d=val;$('sel-pd-o').textContent=fmt(val)+' s'}
+  if(id=='sel-ipd'){sg.d=val;$('sel-ipd-o').textContent=fmt(val)+' s'}
   draw();if(id!='st-h')updInfo();store();
 });
 document.querySelector('.panel').addEventListener('change',e=>{
@@ -968,7 +1057,7 @@ document.querySelector('.panel').addEventListener('change',e=>{
 
 $('play').onclick=()=>setPlay(!playing);
 $('rew').onclick=()=>{setPlay(false);ptime=0;follow()};
-$('scrub').addEventListener('input',e=>{setPlay(false);ptime=(+e.target.value)/1000*TL.T;follow()});
+$('scrub').addEventListener('input',e=>{setPlay(false);ptime=Math.min(TL.T,(+e.target.value)/10);follow()});
 $('rate').addEventListener('change',()=>{if(AU)AU.playbackRate=+$('rate').value});
 
 $('mus-pick').onclick=()=>$('mus-file').click();
@@ -992,7 +1081,7 @@ addEventListener('drop',e=>{
   if(!loadMusic(e.dataTransfer.files[0]))$('mus-name').textContent='That file isn’t audio. Drop an MP3, M4A, WAV or OGG file.';
 });
 
-$('clear').onclick=()=>{if(seq.segs.length<2)return;setPlay(false);commit();seq.segs=[seq.segs[0]];sel=0;ptime=0;render()};
+$('clear').onclick=()=>{const k=seq.segs.findIndex(g=>!isIP(g));if(seq.segs.length<=k+1)return;setPlay(false);commit();seq.segs=seq.segs.slice(0,k+1);sel=k;ptime=0;render()};
 $('share').onclick=()=>{
   const u=shareLink();$('share-box').hidden=false;$('share-url').value=u;$('share-url').select();
   const msg=seq.music?'Link copied. It carries the music’s name and start point, not the file.':'Link copied.';
@@ -1014,7 +1103,8 @@ $('ex').addEventListener('change',e=>{
   setPlay(false);commit();seq=clone(x);sel=0;ptime=0;render();
 });
 
-$('list').addEventListener('click',e=>{const t=e.target.closest('button');if(t){sel=+t.dataset.i;render()}});
+const pick=i=>{sel=i;$('d-sel').open=true;render()};
+$('list').addEventListener('click',e=>{const t=e.target.closest('button');if(t)pick(+t.dataset.i)});
 function doUndo(){if(!undo.length)return;redo.push(JSON.stringify({seq,sel}));({seq,sel}=JSON.parse(undo.pop()));render()}
 function doRedo(){if(!redo.length)return;undo.push(JSON.stringify({seq,sel}));({seq,sel}=JSON.parse(redo.pop()));render()}
 $('undo').onclick=doUndo;$('redo').onclick=doRedo;
@@ -1029,13 +1119,16 @@ function renderOpt(){
 }
 for(const[id,k]of[['o-lbl','labels'],['o-dash','dashes']])$(id).onclick=()=>{OPT[k]=!OPT[k];try{localStorage.setItem('skate-view-v1',JSON.stringify(OPT))}catch(e){}renderOpt();draw()};
 renderOpt();
+// panel sections remember whether they are open
+let UIO={};try{UIO=JSON.parse(localStorage.getItem('skate-ui-v1')||'{}')}catch(e){}
+for(const id of['d-set','d-sel','d-next']){const d=$(id);if(typeof UIO[id]=='boolean')d.open=UIO[id];d.addEventListener('toggle',()=>{UIO[id]=d.open;try{localStorage.setItem('skate-ui-v1',JSON.stringify(UIO))}catch(e){}})}
 for(const[id,m]of[['v-rink','rink'],['v-fit','fit']])$(id).onclick=()=>{mode=m;$('v-rink').setAttribute('aria-pressed',m=='rink');$('v-fit').setAttribute('aria-pressed',m=='fit');draw()};
 
 const toIce=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return[q.x,-q.y]};
 let drag=null;
 svg.addEventListener('pointerdown',e=>{
   const hit=e.target.closest('[data-i]');
-  if(hit){sel=+hit.dataset.i;render();return}
+  if(hit){pick(+hit.dataset.i);return}
   commit();drag={p:toIce(e),x:seq.start.x,y:seq.start.y};svg.setPointerCapture(e.pointerId);svg.classList.add('drag');
 });
 svg.addEventListener('pointermove',e=>{
@@ -1044,7 +1137,7 @@ svg.addEventListener('pointermove',e=>{
 });
 const endDrag=()=>{if(!drag)return;if(drag.x==seq.start.x&&drag.y==seq.start.y)undo.pop();drag=null;svg.classList.remove('drag');render()};
 svg.addEventListener('pointerup',endDrag);svg.addEventListener('pointercancel',endDrag);
-svg.addEventListener('keydown',e=>{const t=e.target.closest('[data-i]');if(t&&(e.key=='Enter'||e.key==' ')){e.preventDefault();sel=+t.dataset.i;render()}});
+svg.addEventListener('keydown',e=>{const t=e.target.closest('[data-i]');if(t&&(e.key=='Enter'||e.key==' ')){e.preventDefault();pick(+t.dataset.i)}});
 
 /* ---------- boot ---------- */
 function start(d){
