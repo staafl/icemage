@@ -136,6 +136,7 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
 .grid button{display:flex;flex-direction:column;align-items:flex-start;padding:7px 10px;line-height:1.25;text-align:left}
 .grid button span{font:700 15px "Space Grotesk",system-ui,sans-serif;color:var(--mut)}
+.tg{min-height:36px;padding:4px 10px;font-size:14px}
 .grp.sw2{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
 .seg.sm button{min-height:36px;padding:4px 10px;font-size:14px}
 .prow{display:grid;grid-template-columns:minmax(0,1.2fr) 64px minmax(0,1.2fr) 40px;gap:6px;align-items:center;margin:6px 0}
@@ -156,6 +157,12 @@ ol#list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;ga
 @keyframes qm-flash{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 6px var(--acc);background:var(--acc);color:#fff;border-color:var(--acc)}}
 .qm.flash{animation:qm-flash .8s ease-in-out 3}
 @media(prefers-reduced-motion:reduce){.qm.flash{animation:none;box-shadow:0 0 0 3px var(--acc)}}
+dialog#pr{max-width:min(420px,calc(100vw - 32px));width:100%;padding:6px 24px 20px;border:0;border-radius:18px;background:var(--card);color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.35)}
+dialog#pr::backdrop{background:rgba(6,34,46,.55)}
+#pr h2{font-size:24px;margin:16px 0 4px}
+#pr p{color:var(--mut);margin:0 0 12px;font-size:14px}
+.prc{display:grid;gap:8px}
+#printout td.bx{border-bottom:1pt solid #000;height:16pt;min-width:44pt}
 dialog#score{max-width:min(760px,calc(100vw - 32px));width:100%;max-height:calc(100vh - 48px);overflow:auto;padding:6px 24px 22px;border:0;border-radius:18px;background:var(--card);color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.35)}
 dialog#score::backdrop{background:rgba(6,34,46,.55)}
 #score .hd{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -207,7 +214,7 @@ details.sec[open]{padding-bottom:14px}
       <button id="redo" title="Redo (Ctrl+Y)">Redo</button>
       <button id="clear" title="Remove everything after the start edge (the poses stay)">Clear</button>
       <button id="share" aria-pressed="false">Share</button>
-      <button id="print" title="Print the rink and element list, or save as PDF">Print</button>
+      <button id="print" aria-haspopup="dialog" title="Print the rink and element list, or save as PDF">Print</button>
       <button id="score-btn" aria-haspopup="dialog" title="Score sheet: base values, GOE, levels and components">Scoring</button>
       <button id="export" title="Record the playback, with music if loaded, as a video file">Export video</button>
       <select id="ex" aria-label="Load an example routine"></select>
@@ -276,14 +283,21 @@ details.sec[open]{padding-bottom:14px}
       <div class="grp">Steps onto the other foot</div><div class="grid" id="g-s"></div>
       <div class="grp">Misc</div><div class="grid" id="g-e"></div>
       <div class="grp sw2">Jumps <span class="seg sm"><button id="nj-a">↺ Anticlockwise</button><button id="nj-c">↻ Clockwise</button></span></div><div class="grid" id="g-j"></div>
-      <div class="grp sw2">Spins <span class="seg sm"><button id="ns-a">↺ Anticlockwise</button><button id="ns-c">↻ Clockwise</button></span></div><div class="grid" id="g-p"></div>
+      <div class="grp sw2">Spins <span class="seg sm"><button id="ns-a">↺ Anticlockwise</button><button id="ns-c">↻ Clockwise</button></span><button id="ns-f" class="tg" aria-pressed="false" title="Flying entry">Flying</button></div><div class="grid" id="g-p"></div>
     </details>
   </aside>
   </div>
 </main>
+<dialog id="pr" aria-labelledby="pr-h">
+  <h2 id="pr-h">Print</h2>
+  <p>The rink, the element list and, if you like, a scoring sheet after them.</p>
+  <div class="prc"><button data-pr="none">No scoring sheet</button><button data-pr="blank">Blank scoring sheet</button><button data-pr="full">Pre-filled scoring sheet</button></div>
+  <div class="flex" style="justify-content:flex-end;margin-top:12px"><button data-pr="x">Cancel</button></div>
+</dialog>
 <dialog id="score" class="sheet" aria-labelledby="score-h">
   <div class="hd"><h2 id="score-h">Scoring</h2><button id="score-x" aria-label="Close scoring">×</button></div>
   <p>Best possible marks unless you change them: GOE +5, level 4 and 10.00 for each component. Base values come from the ISU Scale of Values; check them against the current table.</p>
+  <div class="flex"><span class="sub" style="margin:0">Print the score sheet:</span><button data-sp="full">Pre-filled</button><button data-sp="blank">Blank</button></div>
   <div id="score-body"></div>
 </dialog>
 <dialog id="help" aria-labelledby="help-h">
@@ -330,6 +344,18 @@ const EL={
   straight:{n:'Straight line',s:'St',g:'e',straight:1},
   /* choreography on the spot: no edge, only a duration; the next element carries on from the same edge */
   inplace:{n:'In place',s:'IP',g:'e',ip:1},
+  /* a curve on either foot that bends left or right: cv is the way it bends, foot the foot it's on */
+  curve:{n:'Curve',s:'Cv',g:'e',curve:1},
+  /* small jumps: take off from any edge; land: chosen landing edge (default: other foot, forward outside) */
+  bfly:{n:'Butterfly',s:'Bfly',g:'e',jump:1,misc:1},
+  splj:{n:'Split jump',s:'SplJ',g:'e',jump:1,misc:1},
+  stgj:{n:'Stag jump',s:'StgJ',g:'e',jump:1,misc:1},
+  bh:{n:'Bunny hop',s:'BH',g:'e',jump:1,misc:1},
+  /* positions held on the current edge, shaped like any edge */
+  se:{n:'Spread eagle',s:'SE',g:'e'},
+  ib:{n:'Ina Bauer',s:'IB',g:'e'},
+  spi:{n:'Spiral',s:'Spi',g:'e'},
+  hb:{n:'Hydroblade',s:'Hb',g:'e'},
   /* jumps, as for an anticlockwise jumper (clockwise mirrors the feet) · to: take-off edges · land: landing edge · toe: toe-assisted · half: Axel's extra half · fixed: revolutions */
   axel:{n:'Axel',s:'A',g:'j',jump:1,to:['LFO'],land:'RBO',half:1},
   lutz:{n:'Lutz',s:'Lz',g:'j',jump:1,to:['LBO'],land:'RBO',toe:1},
@@ -347,11 +373,11 @@ const SPIN_RATE=2.5;
 /* clockwise mirrors the foot of an edge code */
 const mc=(c,cw)=>cw?FLIP[c[0]]+c.slice(1):c;
 const sc=c=>({foot:c[0],dir:c[1],edge:c[2]});
-const jrev=sg=>{const e=EL[sg.el];return e.fixed||(sg.n||1)+(e.half?.5:0)};
+const jrev=sg=>{const e=EL[sg.el];return e.misc?0:e.fixed||(sg.n||1)+(e.half?.5:0)};
 const jair=rv=>.38+.08*rv;
-const jname=sg=>{const e=EL[sg.el];return(e.fixed?'':(sg.n||1))+e.s+(sg.cw?' ↻':'')};
+const jname=sg=>{const e=EL[sg.el];return e.misc?e.s:(e.fixed?'':(sg.n||1))+e.s+(sg.cw?' ↻':'')};
 const sparts=sg=>sg.parts&&sg.parts.length?sg.parts:SPINP.U;
-const sname=sg=>{const p=sparts(sg),cf=p.some((q,k)=>k&&!!q.back!=!!p[k-1].back);return(cf?'C':'')+(p.length>1?'Co':p[0].pos)+'Sp'+(sg.cw?' ↻':'')};
+const sname=sg=>{const p=sparts(sg),cf=p.some((q,k)=>k&&!!q.back!=!!p[k-1].back);return(sg.fly?'F':'')+(cf?'C':'')+(p.length>1?'Co':p[0].pos)+'Sp'+(sg.cw?' ↻':'')};
 const srev=sg=>sparts(sg).reduce((a,q)=>a+(+q.rev||0),0);
 const isStr=sg=>sg.el=='straight';
 const isIP=sg=>!!sg&&sg.el=='inplace';
@@ -430,7 +456,7 @@ const EXAMPLES=[
   {el:'three',r:7,a:40,v:3.2,ts:TS},
   {el:'lutz',n:2,r:8,a:80,v:3.5,note:'2Lz: needs a left back outside take-off'}
 ]},
-{title:'Short programme outline',open:{d:3,note:'Facing the judges, head down'},close:{d:3,note:'Arms up to the judges'},notes:'Layout of the required elements, facing the judges where it matters.\nConnecting steps and stroking between elements are left out, so the timings here are only the elements themselves.',
+{title:'Short programme outline',score:{fac:'wsp'},open:{d:3,note:'Facing the judges, head down'},close:{d:3,note:'Arms up to the judges'},notes:'Layout of the required elements, facing the judges where it matters.\nConnecting steps and stroking between elements are left out, so the timings here are only the elements themselves.',
  start:{x:10,y:-12.5,h:0,foot:'R',dir:'B',edge:'O'},segs:[
   {r:8,a:40,v:4,note:'Back crossovers'},
   {el:'crossover',r:8,a:40,v:4.5},
@@ -468,11 +494,15 @@ const fcol=f=>f=='L'?'var(--lf)':'var(--rf)';
 
 function apply(st,sg){
   const e=EL[sg.el], n={...st};
+  if(e.misc)return sc(/^[LR][FB][OI]$/.test(sg.land||'')?sg.land:FLIP[st.foot]+'FO');
   if(e.jump)return sc(mc(e.land,sg.cw));
   if(e.spin)return sc(mc('RBO',sg.cw));
   if(e.f)n.foot=FLIP[n.foot];
   if(e.d)n.dir=FLIP[n.dir];
   if(e.e)n.edge=FLIP[n.edge];
+  // a curve may change foot; a curve or straight line can end bending left (anticlockwise) or right
+  if(e.curve&&(sg.foot=='L'||sg.foot=='R'))n.foot=sg.foot;
+  if((e.curve||e.straight)&&(sg.cv=='L'||sg.cv=='R'))n.edge=(n.foot=='L'?1:-1)*(n.dir=='F'?1:-1)==(sg.cv=='L'?1:-1)?'O':'I';
   if(sg.el=='twizzle'){
     if(Math.round((sg.rot||1)*2)%2){n.dir=FLIP[n.dir];n.edge=FLIP[n.edge]}
     if(sg.exit=='O'||sg.exit=='I')n.edge=sg.exit;
@@ -499,13 +529,14 @@ function build(q){
         turn.pts=pts;x=pts[m][0];y=pts[m][1];
       }else if(e.jump){
         // flight: straight on along the take-off line, as long as the landing speed carries the skater
-        const rv=jrev(sg),ta=jair(rv),L=spd(sg)*ta,pts=[],need=e.to.map(c=>mc(c,sg.cw));
+        const rv=jrev(sg),ta=jair(rv),L=spd(sg)*ta,pts=[],need=e.to?e.to.map(c=>mc(c,sg.cw)):[];
         for(let k=0;k<=8;k++)pts.push([x+T[0]*L*k/8,y+T[1]*L*k/8]);
-        Object.assign(turn,{pts,jump:1,ta,rv,need,bad:!need.includes(code(st))});
+        Object.assign(turn,{pts,jump:1,ta,rv,need,bad:!!e.to&&!need.includes(code(st))});
         x+=T[0]*L;y+=T[1]*L;
       }else if(e.spin){
         // a tight spiral per position; a change of foot steps out and starts a new spiral
         const sgn=sg.cw?-1:1,all=[];let p=[x,y],t=T,cen=null,pb=null;turn.spin=[];
+        if(sg.fly){const q=add(p,T,1.5);turn.fly=[p,add(p,T,.75),q];p=q}
         sparts(sg).forEach((q,k)=>{
           const bk=!!q.back,pst=sc(mc(bk?'RBO':'LBI',sg.cw)),pts=[];let r0=.2,r1=.2,loops=1;
           if(k==0||bk!=pb){
@@ -555,6 +586,7 @@ function timeline(B){
         const c=cumOf(tu.pts),L=c[c.length-1],dur=tu.ta;
         P.push({pts:tu.pts,c,L,d0:d,i,t0:t,dur,v0:L/dur,v1:L/dur,st:tu.prev,vs:L/dur,air:1,tw:(b.sg.cw?-1:1)*2*Math.PI*tu.rv});t+=dur;d+=L;
       }else if(tu.spin){
+        if(tu.fly){const c=cumOf(tu.fly),L=c[c.length-1],dur=.45;P.push({pts:tu.fly,c,L,d0:d,i,t0:t,dur,v0:L/dur,v1:L/dur,st:tu.prev,vs:L/dur,air:1});t+=dur;d+=L}
         // spinning on the spot: the drawn spiral is a symbol, so it adds no distance
         tu.spin.forEach(q=>{const c=cumOf(q.pts),L=c[c.length-1],dur=q.rev/SPIN_RATE+(q.step?.4:0);
           P.push({pts:q.pts,c,L,d0:d,i,t0:t,dur,v0:L/dur,v1:L/dur,st:q.st,vs:0,nod:1,tw:tu.sgn*2*Math.PI*q.rev});t+=dur});
@@ -690,6 +722,7 @@ function draw(){
         if(e.toe){const tp=add(p,tu.T,-fs*.45);g+=`<circle cx="${tp[0].toFixed(3)}" cy="${(-tp[1]).toFixed(3)}" r="${(fs*.3).toFixed(2)}" fill="var(--ink)"/>`}
         lpos=add(tu.pts[4],tu.N,fs);
       }else if(tu.spin){
+        if(tu.fly)g+=`<path class="air" d="${poly(tu.fly)}"/>`;
         // the spin symbol is drawn larger than life around each spiral's centre, like the turn points
         const k=Math.max(1,fs*1.2/.5),vp=[];let last=null;
         tu.spin.forEach(q=>{
@@ -917,7 +950,9 @@ function recPaint(){
 /* ---------- scoring: ISU Scale of Values, best possible marks unless changed ---------- */
 // base values by rotations (1-4) for jumps, by level (B,1-4) for spins and step sequences
 const SOVJ={T:[.4,1.3,4.2,9.5],S:[.4,1.3,4.3,9.7],Lo:[.5,1.7,4.9,10.5],F:[.5,1.8,5.3,11],Lz:[.6,2.1,5.9,11.5],A:[1.1,3.3,8,12.5]};
-const SOVP={USp:[1,1.2,1.5,1.9,2.4],LSp:[1.2,1.5,1.9,2.4,2.7],CSp:[1.1,1.4,1.8,2.3,2.6],SSp:[1.1,1.3,1.6,2.1,2.5],CUSp:[1.5,1.7,2,2.4,2.9],CLSp:[1.7,2,2.4,2.9,3.2],CCSp:[1.6,1.9,2.3,2.8,3.2],CSSp:[1.6,1.9,2.3,2.6,3],CoSp:[1.5,1.7,2,2.5,3],CCoSp:[1.7,2,2.5,3,3.5]};
+const SOVP={USp:[1,1.2,1.5,1.9,2.4],LSp:[1.2,1.5,1.9,2.4,2.7],CSp:[1.1,1.4,1.8,2.3,2.6],SSp:[1.1,1.3,1.6,2.1,2.5],CUSp:[1.5,1.7,2,2.4,2.9],CLSp:[1.7,2,2.4,2.9,3.2],CCSp:[1.6,1.9,2.3,2.8,3.2],CSSp:[1.6,1.9,2.3,2.6,3],CoSp:[1.5,1.7,2,2.5,3],CCoSp:[1.7,2,2.5,3,3.5],
+  // flying spins without a change of foot: from memory, worth checking
+  FUSp:[1.3,1.5,1.8,2.2,2.7],FLSp:[1.5,1.8,2.2,2.7,3],FCSp:[1.6,1.9,2.3,2.8,3.2],FSSp:[1.7,2,2.3,2.6,3],FCoSp:[1.7,2,2.5,3,3.5]};
 const SOVST=[1.5,1.8,2.6,3.3,3.9],SOVCH=3,LVL=['B','1','2','3','4'];
 const FAC={wsp:['Women short programme',1.33],wfs:['Women free skating',2.67],msp:['Men short programme',1.67],mfs:['Men free skating',3.33]};
 const PCSN=[['co','Composition'],['pr','Presentation'],['sk','Skating skills']];
@@ -926,21 +961,22 @@ const r2=x=>Math.round(x*100)/100,f2=x=>r2(x).toFixed(2);
 const goeOf=h=>Math.max(-5,Math.min(5,Math.round(num(h.goe,5)))),lvlOf=h=>Math.max(0,Math.min(4,Math.round(num(h.lvl,4))));
 function jumpBV(sg){const e=EL[sg.el];if(sg.el=='euler')return .5;if(sg.el=='waltz')return 0;return(SOVJ[e.s]||[])[Math.min(4,sg.n||1)-1]||0}
 const jumpCode=sg=>sg.el=='euler'?'1Eu':sg.el=='waltz'?'W':(sg.n||1)+EL[sg.el].s;
-const spinCode=sg=>sname({parts:sparts(sg)});
+const spinCode=sg=>sname({parts:sparts(sg),fly:sg.fly});
 const sc0=()=>seq.score||(seq.score={});
 /* the scored elements: jumps (up to three in a row make a combination), spins, then your own step and choreo sequences */
 function scoreRows(){
   const R=[];let cur=null;
   seq.segs.forEach((sg,i)=>{
     const e=EL[sg.el];
-    if(e&&e.jump){
+    if(e&&e.jump&&!e.misc){
       const prev=seq.segs[i-1];
-      if(cur&&prev&&EL[prev.el]&&EL[prev.el].jump&&cur.segs.length<3){cur.segs.push(sg);cur.parts.push(jumpBV(sg))}
+      if(cur&&prev&&EL[prev.el]&&EL[prev.el].jump&&!EL[prev.el].misc&&cur.segs.length<3){cur.segs.push(sg);cur.parts.push(jumpBV(sg))}
       else{cur={k:'j',h:sg,segs:[sg],parts:[jumpBV(sg)],i};R.push(cur)}
       return;
     }
     cur=null;
-    if(e&&e.spin){const c=spinCode(sg);R.push({k:'p',h:sg,i,c,tab:SOVP[c]||SOVP.USp})}
+    // flying spins with a change of foot score like the plain change-foot spin
+    if(e&&e.spin){const c=spinCode(sg);R.push({k:'p',h:sg,i,c,tab:SOVP[c]||SOVP[c.replace(/^F/,'')]||SOVP.USp,chk:!!SOVP[c]&&c[0]=='F'})}
   });
   (sc0().extra||[]).forEach((x,j)=>R.push(x.t=='ChSq'?{k:'c',h:x,j}:{k:'s',h:x,j}));
   return R.map(r=>{
@@ -966,7 +1002,7 @@ function renderScore(){
   const lsel=(id,h)=>`<select data-sl="${id}" aria-label="Level">${LVL.map((l,k)=>`<option value="${k}"${k==lvlOf(h)?' selected':''}>${l=='B'?'Base':'Level '+l}</option>`).join('')}</select>`;
   const rows=R.map((r,n)=>{const id=r.k=='s'||r.k=='c'?'x'+r.j:'s'+r.i;
     const what=r.k=='j'?(r.segs.length>1?'Jump combination':EL[r.h.el].n):r.k=='p'?'Spin':r.k=='s'?'Step sequence':'Choreographic sequence';
-    return`<tr><td class="n">${n+1}</td><td><b>${esc(r.code)}</b><span class="sub">${what}${r.k=='j'||r.k=='p'?` · item ${r.i+1}`:''}</span></td>`+
+    return`<tr><td class="n">${n+1}</td><td><b>${esc(r.code)}</b>${r.chk?' <span title="Flying spin value from memory: check it against the Scale of Values" style="color:var(--acc)">?</span>':''}<span class="sub">${what}${r.k=='j'||r.k=='p'?` · item ${r.i+1}`:''}</span></td>`+
       `<td>${r.k=='p'||r.k=='s'?lsel(id,r.h):''}</td>`+
       `<td class="n"><input type="number" min="0" max="40" step="0.01" data-sb="${id}" value="${f2(r.bv)}" aria-label="Base value of ${esc(r.code)}">${r.ov?`<button class="ov" data-sr="${id}" title="Back to ${f2(r.bv0)} from the Scale of Values" aria-label="Reset base value">↺</button>`:''}</td>`+
       `<td><select data-sg="${id}" aria-label="GOE">${[5,4,3,2,1,0,-1,-2,-3,-4,-5].map(g=>`<option value="${g}"${g==r.g?' selected':''}>${g>0?'+':''}${g}</option>`).join('')}</select></td>`+
@@ -986,6 +1022,8 @@ const scoreHost=id=>id[0]=='s'?seq.segs[+id.slice(1)]:(sc0().extra||[])[+id.slic
 /* ---------- names ---------- */
 function elName(sg,long){
   const e=EL[sg.el];
+  if(e.misc)return e.n;
+  if(e.curve)return long?`Curve (${sg.foot||'same foot'}, bending ${sg.cv=='R'?'right':sg.cv=='L'?'left':'as before'})`:'Curve';
   if(e.jump)return long?`${jname(sg)} (${e.n}, ${jrev(sg)} rev)`:jname(sg);
   if(e.spin)return long?`${sname(sg)} (${sparts(sg).map(q=>`${POS[q.pos]} ${q.rev}${q.back?' back':''}`).join(' → ')})`:`${sname(sg)} ${srev(sg)}`;
   if(isStr(sg))return long?`Straight line ${fmt(sg.len||5)} m`:'Straight';
@@ -1018,11 +1056,11 @@ function render(){
   for(const gr of['t','s','e'])
     $('g-'+gr).innerHTML=Object.entries(EL).filter(([,e])=>e.g==gr).map(([k,e])=>`<button data-el="${k}"${e.ip?'':off}><b>${e.n} (${e.s})</b><span>${e.ip?'stays on '+code(end):'→ '+code(apply(end,{el:k,rot:k=='twizzle'?1:0}))}</span></button>`).join('');
   const jcw=seq.nj=='cw',scw=seq.ns=='cw';
-  $('g-j').innerHTML=Object.entries(EL).filter(([,e])=>e.jump).map(([k,e])=>{
+  $('g-j').innerHTML=Object.entries(EL).filter(([,e])=>e.jump&&!e.misc).map(([k,e])=>{
     const need=e.to.map(c=>mc(c,jcw)),ok=need.includes(code(end))&&!lead;
     return`<button data-el="${k}"${ok?'':' disabled'}><b>${e.n} (${e.s})</b><span>${ok?'→ '+mc(e.land,jcw):'needs '+need.join('/')}</span></button>`}).join('');
-  $('g-p').innerHTML=Object.keys(SPINP).map(k=>`<button data-spin="${k}"${off}><b>${k=='combo'?'Combination':POS[k]} (${sname({parts:SPINP[k]})})</b><span>→ ${mc('RBO',scw)}</span></button>`).join('');
-  for(const[id,on]of[['nj-a',!jcw],['nj-c',jcw],['ns-a',!scw],['ns-c',scw]])$(id).setAttribute('aria-pressed',on);
+  $('g-p').innerHTML=Object.keys(SPINP).map(k=>`<button data-spin="${k}"${off}><b>${k=='combo'?'Combination':POS[k]} (${sname({parts:SPINP[k],fly:seq.nf})})</b><span>→ ${mc('RBO',scw)}</span></button>`).join('');
+  for(const[id,on]of[['nj-a',!jcw],['nj-c',jcw],['ns-a',!scw],['ns-c',scw],['ns-f',!!seq.nf]])$(id).setAttribute('aria-pressed',on);
   // the arrow before item j is an insert point; it turns red, with the reason showing, when item j doesn't follow
   const arw=j=>{const w=why(B[j]),lb=j==B.length?'Add at the end':`Insert ${btw(j)}`;
     return`<span class="aw"><button class="arr${ins===j?' on':''}${w?' bad':''}" data-ins="${j}" aria-label="${esc(lb+(w?'. '+w:''))}" aria-pressed="${ins===j}" title="${esc(lb)}"><svg viewBox="0 0 10 16" width="9" height="14" aria-hidden="true"><path d="M2.5 2.5l5 5.5-5 5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>${w?`<span class="why" aria-hidden="true">${esc(w)}</span>`:''}`};
@@ -1073,8 +1111,13 @@ function renderSel(B){
     h+=`<div class="row"><label for="sel-exit">Exit edge</label><select id="sel-exit" style="grid-column:span 2"><option value="auto">Natural exit</option><option value="O"${sg.exit=='O'?' selected':''}>Outside</option><option value="I"${sg.exit=='I'?' selected':''}>Inside</option></select></div>`;
   }
   const e=EL[sg.el]||{};
-  if(sg.el&&(e.jump||e.spin))h+=`<div class="row"><label>Rotates</label><span class="seg sm" style="grid-column:span 2"><button id="sel-ccw" aria-pressed="${!sg.cw}">↺ Anticlockwise</button><button id="sel-cw" aria-pressed="${!!sg.cw}">↻ Clockwise</button></span></div>`;
-  if(sg.el&&e.jump&&!e.fixed)h+=`<div class="row"><label for="sel-n">Rotations</label><select id="sel-n" style="grid-column:span 2">${[1,2,3,4].map(n=>`<option value="${n}"${n==(sg.n||1)?' selected':''}>${n}${e.s} · ${n+(e.half?.5:0)} rev</option>`).join('')}</select></div>`;
+  const pb=(id,on,t)=>`<button id="${id}" aria-pressed="${on}">${t}</button>`,bnd=b.s>0?'L':'R';
+  if(e.misc)h+=`<div class="row"><label>Lands on</label><span class="flex" style="grid-column:span 2;gap:6px"><span class="seg sm">${pb('ml-f-L',b.st.foot=='L','L')}${pb('ml-f-R',b.st.foot=='R','R')}</span><span class="seg sm">${pb('ml-d-F',b.st.dir=='F','Fwd')}${pb('ml-d-B',b.st.dir=='B','Back')}</span><span class="seg sm">${pb('ml-e-O',b.st.edge=='O','Out')}${pb('ml-e-I',b.st.edge=='I','In')}</span></span></div>`;
+  if(e.curve)h+=`<div class="row"><label>Foot</label><span class="seg sm" style="grid-column:span 2">${pb('mc-f-L',b.st.foot=='L','Left')}${pb('mc-f-R',b.st.foot=='R','Right')}</span></div>`;
+  if(e.curve||e.straight)h+=`<div class="row"><label>${e.curve?'Bends':'Ends bending'}</label><span class="seg sm" style="grid-column:span 2">${pb('mc-c-L',bnd=='L','↶ Left')}${pb('mc-c-R',bnd=='R','↷ Right')}</span></div>`;
+  if(e.spin)h+=`<div class="row"><label>Entry</label><span class="seg sm" style="grid-column:span 2"><button id="sel-fly" aria-pressed="${!!sg.fly}">Flying</button></span></div>`;
+  if(sg.el&&(e.jump&&!e.misc||e.spin))h+=`<div class="row"><label>Rotates</label><span class="seg sm" style="grid-column:span 2"><button id="sel-ccw" aria-pressed="${!sg.cw}">↺ Anticlockwise</button><button id="sel-cw" aria-pressed="${!!sg.cw}">↻ Clockwise</button></span></div>`;
+  if(sg.el&&e.jump&&!e.fixed&&!e.misc)h+=`<div class="row"><label for="sel-n">Rotations</label><select id="sel-n" style="grid-column:span 2">${[1,2,3,4].map(n=>`<option value="${n}"${n==(sg.n||1)?' selected':''}>${n}${e.s} · ${n+(e.half?.5:0)} rev</option>`).join('')}</select></div>`;
   if(sg.el&&e.jump){const tu=b.turn;h+=tu.bad?`<p class="warn">Take-off needs ${tu.need.join(' or ')}, but the edge before ends on ${code(tu.prev)}.</p>`:'';h+=`<p class="sub">In the air ${fmt(tu.ta)} s, about ${fmt(spd(sg)*tu.ta)} m. Radius, length and speed below are for the landing edge.</p>`}
   if(sg.el&&e.spin){
     const ps=sparts(sg),fl=bk=>mc(bk?'RBO':'LBI',sg.cw)[0];
@@ -1111,15 +1154,24 @@ const poseLine=k=>`${POSE[k]} ${fmt(poseD(k))} s`+nl(seq[k]&&seq[k].note);
 const asText=()=>(seq.title?seq.title+'\n':'')+(seq.notes?seq.notes+'\n\n':seq.title?'\n':'')+[poseLine('open'),...build(seq).map(b=>b.ip?elName(b.sg)+nl(b.sg.note):(b.sg.el?elName(b.sg,1)+' → ':'')+`${code(b.st)} `+(isStr(b.sg)?`${fmt(b.sg.len||5)} m straight`:`${fmt(b.sg.r)} m / ${b.sg.a}°`)+` / ${fmt(spd(b.sg))} m/s`+nl(b.sg.note)),poseLine('close')].join('\n')+'\n'+totals(null);
 
 /* ---------- print: a light, static page with the whole rink, numbered edges and a table ---------- */
-function printScore(){
-  const R=scoreRows(),P=pcsOf(),tes=r2(R.reduce((a,r)=>a+r.sc,0));
-  return`<h2 class="ps">Scoring</h2><table><thead><tr><th>#</th><th>Element</th><th>Base value</th><th>GOE</th><th>GOE value</th><th>Score</th></tr></thead><tbody>`+
-    R.map((r,n)=>`<tr><td class="n">${n+1}</td><td>${esc(r.code)}</td><td class="n">${f2(r.bv)}</td><td class="n">${r.g>0?'+':''}${r.g}</td><td class="n">${f2(r.goeV)}</td><td class="n">${f2(r.sc)}</td></tr>`).join('')+
-    `<tr><td></td><td colspan="4"><b>Technical elements</b></td><td class="n"><b>${f2(tes)}</b></td></tr>`+
-    PCSN.map(([,n],j)=>`<tr><td></td><td colspan="4">${n}</td><td class="n">${f2(P.v[j])}</td></tr>`).join('')+
-    `<tr><td></td><td colspan="4"><b>Components</b> (× ${P.f})</td><td class="n"><b>${f2(P.sum)}</b></td></tr><tr><td></td><td colspan="4"><b>Total</b></td><td class="n"><b>${f2(tes+P.sum)}</b></td></tr></tbody></table>`;
+/* the score sheet for printing: pre-filled with the marks, or blank (element codes only) to fill in by hand */
+function printScore(mode){
+  const R=scoreRows(),P=pcsOf(),tes=r2(R.reduce((a,r)=>a+r.sc,0)),bl=mode=='blank',c=v=>bl?'<td class="n bx"></td>':`<td class="n">${v}</td>`;
+  const lv=r=>r.k=='p'||r.k=='s'?r.code.slice(-1):'';
+  const fn=P.fk=='c'?'Custom factor':FAC[P.fk][0];
+  const sub=(t,v,b)=>`<tr><td></td><td colspan="5">${b?'<b>'+t+'</b>':t}</td>${bl?'<td class="n bx"></td>':`<td class="n">${b?'<b>'+v+'</b>':v}</td>`}</tr>`;
+  return`<h2 class="ps">Scoring</h2><table><thead><tr><th>#</th><th>Element</th><th>Level</th><th>Base value</th><th>GOE</th><th>GOE value</th><th>Score</th></tr></thead><tbody>`+
+    R.map((r,n)=>`<tr><td class="n">${n+1}</td><td>${esc(bl&&(r.k=='p'||r.k=='s')?r.code.slice(0,-1):r.code)}</td>${c(lv(r)=='B'?'Base':lv(r))}${c(f2(r.bv))}${c((r.g>0?'+':'')+r.g)}${c(f2(r.goeV))}${c(f2(r.sc))}</tr>`).join('')+
+    sub('Technical elements',f2(tes),1)+PCSN.map(([,n],j)=>sub(n,f2(P.v[j]))).join('')+
+    sub(bl?'Factor':`Factor: ${fn}`,bl?'':P.f)+sub('Components',f2(P.sum),1)+sub('Total',f2(tes+P.sum),1)+`</tbody></table>`;
 }
+// what Print puts on paper: the sheet (none, blank or full) and whether it's the score sheet alone
+let PM={sheet:'full',only:false};
+addEventListener('afterprint',()=>{PM={sheet:'full',only:false}});
+function doPrint(sheet,only){setPlay(false);PM={sheet,only};buildPrint();print()}
 function buildPrint(){
+  const day=new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});
+  if(PM.only){$('printout').innerHTML=`<h1>${esc(seq.title||'Untitled programme')}</h1><p class="meta">Ice Mage · ${day} · score sheet</p>`+printScore(PM.sheet);return}
   PRN=1;const B=draw(),art=svg.innerHTML;PRN=0;draw();
   const starts=B.map(b=>{const q=TL.P.find(p=>p.i==b.i);return q?q.t0:0}),mu=seq.music;
   // Starts is programme time (from the first movement); Music is the position in the track, poses included
@@ -1128,11 +1180,10 @@ function buildPrint(){
   const shape=sg=>isStr(sg)?`${fmt(sg.len||5)} m straight`:`r ${fmt(sg.r)} m · ${sg.a}° · ${fmt(sg.r*sg.a*D)} m`;
   const rows=prow('open',0)+B.map(b=>b.ip?`<tr><td class="n">${b.i+1}</td><td>In place</td><td>—</td><td class="n">${fmt(ipD(b.sg))} s in place</td><td class="n">—</td>${tc(starts[b.i])}<td class="nt">${esc(b.sg.note||'')}</td></tr>`:
     `<tr><td class="n">${b.i+1}</td><td>${b.sg.el?esc(elName(b.sg,1)):'Start'}${b.turn&&b.turn.bad?' <b>(wrong edge)</b>':''}</td><td style="color:${fcol(b.st.foot)};font-weight:700">${code(b.st)}</td><td class="n">${shape(b.sg)}</td><td class="n">${fmt(spd(b.sg))} m/s</td>${tc(starts[b.i])}<td class="nt">${esc(b.sg.note||'')}</td></tr>`).join('')+prow('close',TL.T1);
-  const day=new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});
   $('printout').innerHTML=`<h1>${esc(seq.title||'Untitled programme')}</h1><p class="meta">Ice Mage · ${day} · ${totals(null)}${mu?` · music: ${esc(mu.name)} from ${mmss(mstart())}`:''}</p>`+
     (seq.notes?`<p class="pn">${esc(seq.notes)}</p>`:'')+
     `<svg viewBox="-34 -18 68 34" xmlns="http://www.w3.org/2000/svg"${OPT.dashes?' class="dash"':''}>${art}</svg>`+
-    `<table><thead><tr><th>#</th><th>Element</th><th>Edge</th><th>Shape</th><th>Speed</th><th>Starts</th>${mu?'<th>Music</th>':''}<th>Notes</th></tr></thead><tbody>${rows}</tbody></table>`+printScore();
+    `<table><thead><tr><th>#</th><th>Element</th><th>Edge</th><th>Shape</th><th>Speed</th><th>Starts</th>${mu?'<th>Music</th>':''}<th>Notes</th></tr></thead><tbody>${rows}</tbody></table>`+(PM.sheet=='none'?'':printScore(PM.sheet));
 }
 
 /* ---------- events ---------- */
@@ -1150,13 +1201,21 @@ document.querySelector('.panel').addEventListener('click',e=>{
   }
   if(t.dataset.spin){
     commit();const last=edgeBefore(insAt());
-    put({el:'spin',parts:clone(SPINP[t.dataset.spin]),cw:seq.ns=='cw',r:5,a:90,v:Math.min(spd(last),2.5)});return;
+    const ns={el:'spin',parts:clone(SPINP[t.dataset.spin]),cw:seq.ns=='cw',r:5,a:90,v:Math.min(spd(last),2.5)};if(seq.nf)ns.fly=true;put(ns);return;
   }
   if(t.id=='ins-end'){ins=null;render();return}
   if(t.dataset.prm){commit();seq.segs[sel].parts=clone(sparts(seq.segs[sel]));seq.segs[sel].parts.splice(+t.dataset.prm,1);render();return}
   if(t.dataset.load){const s=savedList()[+t.dataset.load];if(s){commit();seq=ensureTitle(clone(s.seq));sel=0;ptime=0;render()}return}
   if(t.dataset.del){const l=savedList();l.splice(+t.dataset.del,1);setSaved(l);renderSaved();return}
   const id=t.id;
+  if(id=='ns-f'){if(seq.nf)delete seq.nf;else seq.nf=true;render();return}
+  if(id=='sel-fly'){commit();const g=seq.segs[sel];if(g.fly)delete g.fly;else g.fly=true;render();return}
+  if(/^m[lc]-[fdec]-[LRFBOI]$/.test(id)){
+    commit();const g=seq.segs[sel],[,w,v]=id.split('-'),st=build(seq)[sel].st;
+    if(id[1]=='l'){const c=code(st).split('');c['fde'.indexOf(w)]=v;g.land=c.join('')}
+    else if(w=='f')g.foot=v;else g.cv=v;
+    render();return;
+  }
   if(/^n[js]-[ac]$/.test(id)){seq[id.slice(0,2)]=id[3]=='c'?'cw':'ccw';render();return}
   if(id=='sel-ccw'||id=='sel-cw'){commit();seq.segs[sel].cw=id=='sel-cw';render();return}
   if(id=='sel-padd'){commit();const sg=seq.segs[sel],ps=sg.parts=clone(sparts(sg)),lp=ps[ps.length-1];ps.push({pos:'U',rev:3,back:lp.back});render();return}
@@ -1285,7 +1344,9 @@ $('help-x').onclick=()=>HD.close();
 HD.addEventListener('click',e=>{if(e.target!==HD)return;const r=HD.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)HD.close()});
 HB.classList.add('flash');setTimeout(()=>HB.classList.remove('flash'),2600);
 $('rec-cancel').onclick=()=>{if(REC){stopRec(true);setPlay(false)}};
-$('print').onclick=()=>{setPlay(false);buildPrint();print()};
+$('print').onclick=()=>{setPlay(false);$('pr').showModal()};
+$('pr').addEventListener('click',e=>{const b=e.target.closest('button[data-pr]');if(b){$('pr').close();if(b.dataset.pr!='x')setTimeout(()=>doPrint(b.dataset.pr,false),50)}});
+$('score').addEventListener('click',e=>{const b=e.target.closest('button[data-sp]');if(b){$('score').close();setTimeout(()=>doPrint(b.dataset.sp,true),50)}});
 addEventListener('beforeprint',buildPrint);
 $('ex').innerHTML='<option value="">Examples…</option>'+EXAMPLES.map((x,k)=>`<option value="${k}">${esc(x.title)}</option>`).join('');
 $('ex').addEventListener('change',e=>{
@@ -1315,7 +1376,7 @@ addEventListener('keydown',e=>{
   if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&document.activeElement.type!='range')return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'){e.preventDefault();e.shiftKey?doRedo():doUndo()}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='y'){e.preventDefault();doRedo()}
-  else if(e.key=='Escape'&&ins!=null&&!$('help').open&&!$('score').open){ins=null;render()}
+  else if(e.key=='Escape'&&ins!=null&&!document.querySelector('dialog[open]')){ins=null;render()}
   // left and right arrows step through the elements, poses included, unless a field or slider has the keys
   else if((e.key=='ArrowLeft'||e.key=='ArrowRight')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){
     const n=e.key=='ArrowLeft'?sel-1:sel+1;
