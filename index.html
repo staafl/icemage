@@ -186,16 +186,24 @@ details.sec[open]{padding-bottom:14px}
     </div>
     <p id="totals" aria-live="off"></p>
     <ol id="list"></ol>
-    <h2>Programme</h2>
-    <div class="prog">
-      <input type="text" id="prog-title" placeholder="Title" aria-label="Programme title">
-      <textarea id="prog-notes" rows="3" placeholder="Programme notes: music cut, theme, coach’s comments…" aria-label="Programme notes"></textarea>
-    </div>
-    <p class="note" id="sample-note">Example sequence loaded: change it or start a new one. Turn points are drawn larger than life so they stay visible.</p>
+    <p class="note" id="sample-note">Example sequence loaded: change it, or press Clear to start your own. Turn points are drawn larger than life so they stay visible.</p>
   </section>
 
   <aside class="panel">
     <details class="sec" id="d-set"><summary>Settings<span class="sum" id="set-sum"></span></summary>
+      <div class="grp">Programme</div>
+      <div class="prog">
+        <input type="text" id="prog-title" placeholder="Title" aria-label="Programme title">
+        <textarea id="prog-notes" rows="3" placeholder="Programme notes: music cut, theme, coach’s comments…" aria-label="Programme notes"></textarea>
+      </div>
+      <div class="grp">Start</div>
+      <div class="flex">
+        <span class="seg"><button id="sf-L">L</button><button id="sf-R">R</button></span>
+        <span class="seg"><button id="sd-F">Fwd</button><button id="sd-B">Back</button></span>
+        <span class="seg"><button id="se-O">Out</button><button id="se-I">In</button></span>
+      </div>
+      <div class="row"><label for="st-h">Heading</label><input type="range" id="st-h" min="0" max="355" step="5"><output id="st-h-o"></output></div>
+      <div class="flex"><button id="st-c">Centre on rink</button></div>
       <div class="grp">Rink</div>
       <div class="flex">
         <span class="seg"><button id="o-lbl" aria-pressed="false" title="Show the edge codes (LFO, RBI…) on the rink">Edge labels</button><button id="o-dash" aria-pressed="false" title="Draw inside edges dashed">Dashes</button></span>
@@ -228,17 +236,8 @@ details.sec[open]{padding-bottom:14px}
       <div class="grp sw2">Spins <span class="seg sm"><button id="ns-a">↺ Anticlockwise</button><button id="ns-c">↻ Clockwise</button></span></div><div class="grid" id="g-p"></div>
     </details>
 
-    <h2>Start</h2>
-    <div class="flex">
-      <span class="seg"><button id="sf-L">L</button><button id="sf-R">R</button></span>
-      <span class="seg"><button id="sd-F">Fwd</button><button id="sd-B">Back</button></span>
-      <span class="seg"><button id="se-O">Out</button><button id="se-I">In</button></span>
-    </div>
-    <div class="row"><label for="st-h">Heading</label><input type="range" id="st-h" min="0" max="355" step="5"><output id="st-h-o"></output></div>
-    <div class="flex"><button id="st-c">Centre on rink</button><button id="new">New sequence</button></div>
-
     <h2>Saved sequences</h2>
-    <div class="flex"><input type="text" id="save-name" placeholder="Name this sequence" style="flex:1"><button id="save">Save</button></div>
+    <div class="flex"><button id="save" title="Saved under the programme title">Save</button><span class="sub" id="save-msg" role="status" style="margin:0"></span></div>
     <ul class="saved" id="saved"></ul>
     <div class="flex" style="margin-top:12px"><button id="copy">Copy as text</button></div>
   </aside>
@@ -718,11 +717,13 @@ function loadMusic(f){
   AU.addEventListener('error',()=>{$('mus-name').textContent=`Couldn't play “${f.name}” in this browser. Try an MP3 or M4A file.`;AU=null});
   renderMusic();return true;
 }
+/* the collapsed Settings header still shows the title and the music */
+function setSum(){const m=seq.music,t=(seq.title||'').trim();$('set-sum').textContent=[t,m?'♪ '+m.name:''].filter(Boolean).join(' · ')}
 function renderMusic(){
   // the loaded file belongs to the session, so any sequence shown now plays it
   if(AU){if(!seq.music)seq.music={name:AUname,start:0};else seq.music.name=AUname}
   const m=seq.music,has=!!AU;
-  $('set-sum').textContent=m?'♪ '+m.name:'';
+  setSum();
   $('mus-tools').hidden=!has;$('mus-ctl').hidden=!m;
   $('mus-name').textContent=has?`♪ ${m.name}${AU.duration?' · '+mmss(AU.duration):''}`:
     m?`Add “${m.name}” again to hear it: drop it on the rink or choose it.`:'Drop an audio file on the rink to play music with the preview.';
@@ -1003,10 +1004,11 @@ document.querySelector('.panel').addEventListener('click',e=>{
     B.forEach(b=>[...b.pts,...(b.turn&&b.turn.pts||[])].forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}));
     seq.start.x-=(x0+x1)/2;seq.start.y-=(y0+y1)/2;render();
   }
-  else if(id=='new'){commit();seq={start:{x:-12,y:-6,h:0,foot:'R',dir:'F',edge:'O'},segs:[{r:6,a:90,v:VDEF}]};sel=0;ptime=0;render()}
   else if(id=='save'){
-    const nm=$('save-name').value.trim()||`Sequence ${savedList().length+1}`,l=savedList(),ix=l.findIndex(s=>s.name==nm);
-    const item={name:nm,seq:clone(seq)};if(ix>=0)l[ix]=item;else l.push(item);setSaved(l);$('save-name').value='';renderSaved();
+    // saved under the programme title: saving again with the same title replaces that copy
+    const l=savedList(),nm=(seq.title||'').trim()||`Sequence ${l.length+1}`,ix=l.findIndex(s=>s.name==nm);
+    const item={name:nm,seq:clone(seq)};if(ix>=0)l[ix]=item;else l.push(item);setSaved(l);renderSaved();
+    $('save-msg').textContent=ix>=0?`Updated “${nm}”.`:`Saved as “${nm}”.`;setTimeout(()=>$('save-msg').textContent='',3000);
   }
   else if(id=='copy'){
     navigator.clipboard.writeText(asText()).then(()=>{t.textContent='Copied'},()=>{t.textContent='Copy blocked by the browser'}).finally(()=>setTimeout(()=>t.textContent='Copy as text',1600));
@@ -1090,7 +1092,7 @@ $('share').onclick=()=>{
 $('share-copy').onclick=()=>{$('share-url').select();(navigator.clipboard?navigator.clipboard.writeText($('share-url').value):Promise.reject()).then(()=>$('share-msg').textContent='Link copied.',()=>{try{document.execCommand('copy');$('share-msg').textContent='Link copied.'}catch(e){$('share-msg').textContent='Select the link and copy it.'}})};
 
 for(const[id,k]of[['prog-title','title'],['prog-notes','notes']]){
-  $(id).addEventListener('input',e=>{if(!txtEd){commit();txtEd=true}const v=e.target.value;if(v.trim())seq[k]=v;else delete seq[k];store()});
+  $(id).addEventListener('input',e=>{if(!txtEd){commit();txtEd=true}const v=e.target.value;if(v.trim())seq[k]=v;else delete seq[k];store();setSum()});
   $(id).addEventListener('change',()=>{txtEd=false;render()});
 }
 $('export').onclick=exportVideo;
