@@ -253,7 +253,7 @@ details.sec[open]{padding-bottom:14px}
       </div>
       <div class="grp">Show</div>
       <div class="flex">
-        <span class="seg"><button id="o-lbl" aria-pressed="false" title="Show the edge codes (LFO, RBI…) on the rink">Edge labels</button><button id="o-dash" aria-pressed="false" title="Draw inside edges dashed">Dashes</button><button id="o-mov" aria-pressed="false" title="List spread eagle, Ina Bauer, spiral, hydroblade and cantilever under Misc">Moves</button></span>
+        <span class="seg"><button id="o-lbl" aria-pressed="false" title="Show the edge codes (LFO, RBI…) on the rink">Edge labels</button><button id="o-dash" aria-pressed="false" title="Draw inside edges dashed">Dashes</button><button id="o-mov" aria-pressed="false" title="List more moves under Misc: held positions, moves on the spot and more small jumps">More moves</button></span>
       </div>
       <div class="grp">Music</div>
       <div class="music">
@@ -344,7 +344,11 @@ const EL={
   change:{n:'Change of edge',s:'CE',g:'e',e:1},
   straight:{n:'Straight line',s:'St',g:'e',straight:1},
   /* choreography on the spot: no edge, only a duration; the next element carries on from the same edge */
-  inplace:{n:'In place',s:'IP',g:'e',ip:1},
+  inplace:{n:'In place',s:'IP',g:'e',ip:1,dd:4},
+  /* more moves on the spot, timed like In place (hide: only listed with Show › More moves); rot: they turn, by sg.turns */
+  pivot:{n:'Pivot',s:'Pv',g:'e',ip:1,dd:3,rot:1,hide:1},
+  tstep:{n:'Toe steps',s:'TStp',g:'e',ip:1,dd:4,hide:1},
+  twofs:{n:'Two-foot spin',s:'2FSp',g:'e',ip:1,dd:3,rot:3,hide:1},
   /* a curve on either foot that bends left or right: cv is the way it bends, foot the foot it's on */
   curve:{n:'Curve',s:'Cv',g:'e',curve:1},
   /* small jumps: take off from any edge; land: chosen landing edge (default: other foot, forward outside) */
@@ -360,6 +364,28 @@ const EL={
   spi:{n:'Spiral',s:'Spi',g:'e',glide:1},
   hb:{n:'Hydroblade',s:'Hb',g:'e',glide:1},
   cant:{n:'Cantilever',s:'Cant',g:'e',glide:1},
+  lng:{n:'Lunge',s:'Lng',g:'e',glide:1},
+  std:{n:'Shoot the duck',s:'StD',g:'e',glide:1},
+  drg:{n:'Drag',s:'Drg',g:'e',glide:1},
+  bspi:{n:'Biellmann spiral',s:'BSpi',g:'e',glide:1},
+  lib:{n:'Layback Ina Bauer',s:'LIB',g:'e',glide:1},
+  chl:{n:'Charlotte',s:'Chl',g:'e',glide:1},
+  tpt:{n:'Teapot',s:'Tpt',g:'e',glide:1},
+  swr:{n:'Swing roll',s:'SwR',g:'e',glide:1},
+  ks:{n:'Knee slide',s:'KS',g:'e',glide:1},
+  /* more small jumps from any edge */
+  hflip:{n:'Half flip',s:'½F',g:'e',jump:1,misc:1,hide:1},
+  hlz:{n:'Half lutz',s:'½Lz',g:'e',jump:1,misc:1,hide:1},
+  hlo:{n:'Half loop',s:'½Lo',g:'e',jump:1,misc:1,hide:1},
+  fleaf:{n:'Falling leaf',s:'FL',g:'e',jump:1,misc:1,hide:1},
+  mz:{n:'Mazurka',s:'Mz',g:'e',jump:1,misc:1,hide:1},
+  rspl:{n:'Russian split',s:'RSpl',g:'e',jump:1,misc:1,hide:1},
+  bj:{n:'Ballet jump',s:'BJ',g:'e',jump:1,misc:1,hide:1},
+  tj:{n:'Tuck jump',s:'TJ',g:'e',jump:1,misc:1,hide:1},
+  /* acrobatic moves: allowed again by the ISU from 2024-25 (backflip) but not on the Scale of Values; dl: default landing direction and edge */
+  bflip:{n:'Backflip',s:'BFlp',g:'e',jump:1,misc:1,hide:1,dl:'BO'},
+  rasp:{n:'Raspberry twist',s:'RTw',g:'e',jump:1,misc:1,hide:1},
+  cart:{n:'Cartwheel',s:'Cw',g:'e',jump:1,misc:1,hide:1},
   /* jumps, as for an anticlockwise jumper (clockwise mirrors the feet) · to: take-off edges · land: landing edge · toe: toe-assisted · half: Axel's extra half · fixed: revolutions */
   axel:{n:'Axel',s:'A',g:'j',jump:1,to:['LFO'],land:'RBO',half:1},
   lutz:{n:'Lutz',s:'Lz',g:'j',jump:1,to:['LBO'],land:'RBO',toe:1},
@@ -384,8 +410,12 @@ const sparts=sg=>sg.parts&&sg.parts.length?sg.parts:SPINP.U;
 const sname=sg=>{const p=sparts(sg),cf=p.some((q,k)=>k&&!!q.back!=!!p[k-1].back);return(sg.fly?'F':'')+(cf?'C':'')+(p.length>1?'Co':p[0].pos)+'Sp'+(sg.cw?' ↻':'')};
 const srev=sg=>sparts(sg).reduce((a,q)=>a+(+q.rev||0),0);
 const isStr=sg=>sg.el=='straight';
-const isIP=sg=>!!sg&&sg.el=='inplace';
-const ipD=sg=>typeof sg.d=='number'&&sg.d>0?sg.d:4;
+const isIP=sg=>!!sg&&!!EL[sg.el]&&!!EL[sg.el].ip;
+const ipD=sg=>typeof sg.d=='number'&&sg.d>0?sg.d:EL[sg.el].dd||4;
+const ipT=sg=>typeof sg.turns=='number'&&sg.turns>0?sg.turns:EL[sg.el].rot||0;
+const ipN=sg=>EL[sg.el].n+(EL[sg.el].rot?` ${fmt(ipT(sg))} turn${ipT(sg)==1?'':'s'}`:'');
+// hidden moves show only with Show › More moves (and wherever one is already in the sequence)
+const shown=(k,e)=>!(e.glide||e.hide)||OPT.moves;
 /* opening and closing poses: standing still before the first movement and after the last edge, 2 s unless set */
 const POSE={open:'Opening pose',close:'Closing pose'};
 const ROTS=[1,1.5,2,2.5,3,3.5,4], G=9.81, TS=.35, VDEF=3;
@@ -498,7 +528,7 @@ const fcol=f=>f=='L'?'var(--lf)':'var(--rf)';
 
 function apply(st,sg){
   const e=EL[sg.el], n={...st};
-  if(e.misc)return sc(/^[LR][FB][OI]$/.test(sg.land||'')?sg.land:FLIP[st.foot]+'FO');
+  if(e.misc)return sc(/^[LR][FB][OI]$/.test(sg.land||'')?sg.land:FLIP[st.foot]+(e.dl||'FO'));
   if(e.jump)return sc(mc(e.land,sg.cw));
   if(e.spin)return sc(mc('RBO',sg.cw));
   if(e.f)n.foot=FLIP[n.foot];
@@ -582,7 +612,7 @@ function timeline(B){
   let t=0,d=0;const P=[],E=[],p0=poseD('open'),p1=poseD('close'),S=seq.start;
   if(p0>0){P.push({still:1,p:[S.x,S.y],h:S.h*D,st:B[0].st,i:-1,t0:0,dur:p0,d0:0});t=p0}
   B.forEach((b,i)=>{
-    if(b.ip){const dur=ipD(b.sg);P.push({still:1,p:b.pts[0],h:b.h1,st:b.st,i,t0:t,dur,d0:d});t+=dur;return}
+    if(b.ip){const dur=ipD(b.sg),r=EL[b.sg.el].rot?ipT(b.sg):0;P.push({still:1,p:b.pts[0],h:b.h1,st:b.st,i,t0:t,dur,d0:d,tw:(b.sg.cw?-1:1)*2*Math.PI*r});t+=dur;return}
     const v0=spd(b.sg),v1=B[i+1]&&!B[i+1].ip?spd(B[i+1].sg):v0,tu=b.turn;
     if(tu){
       const e=EL[tu.el];
@@ -609,7 +639,7 @@ function timeline(B){
 function poseAt(tl,tau){
   tau=Math.max(0,Math.min(tl.T,tau));
   const pc=tl.P.find(q=>tau<=q.t0+q.dur)||tl.P[tl.P.length-1];
-  if(pc.still)return{p:pc.p,hd:pc.h,face:pc.h+(pc.st.dir=='B'?Math.PI:0),st:pc.st,i:pc.i,sp:0,dist:pc.d0,still:1};
+  if(pc.still)return{p:pc.p,hd:pc.h,face:pc.h+(pc.st.dir=='B'?Math.PI:0)+(pc.tw?pc.tw*(tau-pc.t0)/(pc.dur||1):0),st:pc.st,i:pc.i,sp:0,dist:pc.d0,still:1};
   const lt=tau-pc.t0,k=(pc.v1-pc.v0)/(pc.L||1);
   let s=Math.abs(k)<1e-9?pc.v0*lt:pc.v0/k*(Math.exp(k*lt)-1);
   const a=at(pc.pts,pc.c,s),hd=Math.atan2(a.t[1],a.t[0]),back=d=>d=='B'?Math.PI:0;
@@ -692,9 +722,9 @@ function draw(){
     if(b.ip){
       const m=b.pts[0],r=fs*.95,cxy=`cx="${m[0].toFixed(3)}" cy="${(-m[1]).toFixed(3)}"`;
       if(i==sel)g+=`<circle class="halo" ${cxy} r="${r.toFixed(2)}"/>`;
-      ips+=`<circle class="ipc" ${cxy} r="${r.toFixed(2)}"/><text class="lbl tl" x="${m[0].toFixed(2)}" y="${(-m[1]).toFixed(2)}" font-size="${(fs*.8).toFixed(2)}">IP</text>`;
+      ips+=`<circle class="ipc" ${cxy} r="${r.toFixed(2)}"/><text class="lbl tl" x="${m[0].toFixed(2)}" y="${(-m[1]).toFixed(2)}" font-size="${(fs*(EL[b.sg.el].s.length>2?.6:.8)).toFixed(2)}">${esc(EL[b.sg.el].s)}</text>`;
       if(PRN)ips+=`<text class="lbl tl" x="${m[0].toFixed(2)}" y="${(-m[1]-r-fs*.6).toFixed(2)}" font-size="${(fs*.85).toFixed(2)}">#${i+1}</text>`;
-      hits+=`<circle class="hit" data-i="${i}" ${cxy} r="${r.toFixed(2)}" tabindex="0" role="button" aria-label="Item ${i+1}, in place ${fmt(ipD(b.sg))} s"/>`;
+      hits+=`<circle class="hit" data-i="${i}" ${cxy} r="${r.toFixed(2)}" tabindex="0" role="button" aria-label="Item ${i+1}, ${esc(ipN(b.sg))}, ${fmt(ipD(b.sg))} s"/>`;
       return;
     }
     const c=fcol(b.st.foot),v=vis[i],nv=vis[nextEdge(B,i)];
@@ -944,7 +974,7 @@ function recPaint(){
     cx.drawImage(img,0,TOP,W,H-TOP);
     cx.fillStyle=r.col.ink;cx.textBaseline='alphabetic';
     cx.font='700 32px "Space Grotesk",system-ui,sans-serif';cx.textAlign='left';cx.fillText(seq.title||'Ice Mage',32,42,W-360);
-    const sg=seq.segs[q.i],cap=isPose(q.i)?POSE[poseKey(q.i)]:isIP(sg)?`In place · ${code(q.st)}`:sg.el?`${elName(sg,1)} → ${code(q.st)}`:`Start · ${code(q.st)}`;
+    const sg=seq.segs[q.i],cap=isPose(q.i)?POSE[poseKey(q.i)]:isIP(sg)?`${ipN(sg)} · ${code(q.st)}`:sg.el?`${elName(sg,1)} → ${code(q.st)}`:`Start · ${code(q.st)}`;
     cx.font='500 20px Inter,system-ui,sans-serif';cx.fillStyle=r.col.mut;cx.fillText(cap,32,70,W-360);
     cx.textAlign='right';cx.fillStyle=r.col.ink;cx.font='700 30px "Space Grotesk",system-ui,sans-serif';cx.fillText(`${mmss(prog(ptime))} / ${mmss(progT())}`,W-32,42);
     URL.revokeObjectURL(url);r.busy=false;
@@ -1033,7 +1063,7 @@ function elName(sg,long){
   if(e.jump)return long?`${jname(sg)} (${e.n}, ${jrev(sg)} rev)`:jname(sg);
   if(e.spin)return long?`${sname(sg)} (${sparts(sg).map(q=>`${POS[q.pos]} ${q.rev}${q.back?' back':''}`).join(' → ')})`:`${sname(sg)} ${srev(sg)}`;
   if(isStr(sg))return long?`Straight line ${fmt(sg.len||5)} m`:'Straight';
-  if(isIP(sg))return`In place ${fmt(ipD(sg))} s`;
+  if(isIP(sg))return`${ipN(sg)} ${fmt(ipD(sg))} s`;
   return e.n+(sg.el=='twizzle'?(long?` (${sg.rot||1} rot)`:' '+(sg.rot||1)):'');
 }
 
@@ -1055,14 +1085,14 @@ function render(){
   const btw=k=>k==0?'after the Opening pose':`between ${k} and ${k+1}`;
   $('next-title').textContent=ins==null?'Next element':'Insert element';
   $('ins-bar').hidden=ins==null;
-  if(ins!=null){$('ins-where').textContent=`Inserting ${btw(ins)}`+(lead?' · only In place fits before the start edge':'');$('ins-why').textContent=why(B[ins])}
+  if(ins!=null){$('ins-where').textContent=`Inserting ${btw(ins)}`+(lead?' · only moves on the spot fit before the start edge':'');$('ins-why').textContent=why(B[ins])}
   $('now-code').textContent=code(end);
   $('now-code').style.color=fcol(end.foot);
   $('now-desc').textContent=desc(end);
   // Misc: edges first, then held moves (if shown), small jumps last
-  const ME=['change','straight','curve','inplace','tstop','se','ib','spi','hb','cant','bfly','splj','stgj','bh'];
+  const ME=['change','straight','curve','inplace','pivot','tstep','twofs','tstop','se','ib','spi','hb','cant','lng','std','drg','bspi','lib','chl','tpt','swr','ks','bfly','splj','stgj','bh','hflip','hlz','hlo','fleaf','mz','rspl','bj','tj','bflip','rasp','cart'];
   for(const gr of['t','s','e'])
-    $('g-'+gr).innerHTML=(gr=='e'?ME.map(k=>[k,EL[k]]):Object.entries(EL).filter(([,e])=>e.g==gr)).filter(([,e])=>!e.glide||OPT.moves).map(([k,e])=>`<button data-el="${k}"${e.ip?'':off}><b>${e.n} (${e.s})</b><span>${e.ip?'stays on '+code(end):'→ '+code(apply(end,{el:k,rot:k=='twizzle'?1:0}))}</span></button>`).join('');
+    $('g-'+gr).innerHTML=(gr=='e'?ME.map(k=>[k,EL[k]]):Object.entries(EL).filter(([,e])=>e.g==gr)).filter(([k,e])=>shown(k,e)).map(([k,e])=>`<button data-el="${k}"${e.ip?'':off}><b>${e.n} (${e.s})</b><span>${e.ip?'stays on '+code(end):'→ '+code(apply(end,{el:k,rot:k=='twizzle'?1:0}))}</span></button>`).join('');
   const jcw=seq.nj=='cw',scw=seq.ns=='cw';
   $('g-j').innerHTML=Object.entries(EL).filter(([,e])=>e.jump&&!e.misc).map(([k,e])=>{
     const need=e.to.map(c=>mc(c,jcw)),ok=need.includes(code(end))&&!lead;
@@ -1073,9 +1103,9 @@ function render(){
   const arw=j=>{const w=why(B[j]),lb=j==B.length?'Add at the end':`Insert ${btw(j)}`;
     return`<span class="aw"><button class="arr${ins===j?' on':''}${w?' bad':''}" data-ins="${j}" aria-label="${esc(lb+(w?'. '+w:''))}" aria-pressed="${ins===j}" title="${esc(lb)}"><svg viewBox="0 0 10 16" width="9" height="14" aria-hidden="true"><path d="M2.5 2.5l5 5.5-5 5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>${w?`<span class="why" aria-hidden="true">${esc(w)}</span>`:''}`};
   // every element but the start edge can be removed from the list
-  const rmb=b=>b.sg.el?`<button class="rm" data-rm="${b.i}" aria-label="Remove item ${b.i+1}, ${esc(b.ip?'In place':elName(b.sg))}" title="Remove"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>`:'';
+  const rmb=b=>b.sg.el?`<button class="rm" data-rm="${b.i}" aria-label="Remove item ${b.i+1}, ${esc(b.ip?ipN(b.sg):elName(b.sg))}" title="Remove"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>`:'';
   const pli=k=>{const i=k=='open'?-1:B.length,o=seq[k];return`<li>${i<0?'':arw(i)}<button data-i="${i}" class="${i==sel?'on':''}">${POSE[k]} · ${fmt(poseD(k))} s${o&&o.note?`<span class="nt" title="${esc(o.note)}" aria-label="Has a note">✎</span>`:''}</button></li>`};
-  $('list').innerHTML=pli('open')+B.map(b=>b.ip?`<li>${arw(b.i)}<span class="iw del"><button data-i="${b.i}" class="${b.i==sel?'on':''}">In place · ${fmt(ipD(b.sg))} s${b.sg.note?`<span class="nt" title="${esc(b.sg.note)}" aria-label="Has a note">✎</span>`:''}</button>${rmb(b)}</span></li>`:
+  $('list').innerHTML=pli('open')+B.map(b=>b.ip?`<li>${arw(b.i)}<span class="iw del"><button data-i="${b.i}" class="${b.i==sel?'on':''}">${esc(ipN(b.sg))} · ${fmt(ipD(b.sg))} s${b.sg.note?`<span class="nt" title="${esc(b.sg.note)}" aria-label="Has a note">✎</span>`:''}</button>${rmb(b)}</span></li>`:
     `<li>${arw(b.i)}<span class="iw${b.sg.el?' del':''}"><button data-i="${b.i}" class="${b.i==sel?'on':''}">${b.sg.el?esc(elName(b.sg))+' →':''}<b style="color:${fcol(b.st.foot)}">${code(b.st)}</b>${info(b.i).lean>50?'<span class="st">steep</span>':''}${b.sg.note?`<span class="nt" title="${esc(b.sg.note)}" aria-label="Has a note">✎</span>`:''}</button>${rmb(b)}</span></li>`).join('')+pli('close');
   $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
   for(const[id,k]of[['prog-title','title'],['prog-notes','notes']])if(document.activeElement!==$(id))$(id).value=seq[k]||'';
@@ -1105,13 +1135,17 @@ function renderSel(B){
     return;
   }
   const b=B[sel],sg=b.sg,v=spd(sg);
-  $('sel-sum').textContent=`${sel+1} of ${n} · ${b.ip?'In place':sg.el?elName(sg)+' → '+code(b.st):'Start '+code(b.st)}`;
+  $('sel-sum').textContent=`${sel+1} of ${n} · ${b.ip?ipN(sg):sg.el?elName(sg)+' → '+code(b.st):'Start '+code(b.st)}`;
   if(b.ip){
-    $('sel').innerHTML=`<p class="sub">Choreography in place: the skater stays on the spot, still on <b style="color:${fcol(b.st.foot)}">${code(b.st)}</b>. Counts as programme time.</p>`+
-      durRow('sel-ipd',ipD(sg),.5,60)+noteBox(sg,'e.g. arm sequence, head turn on the accent')+navBtns(B,true);
+    const ie=EL[sg.el],what={inplace:'Choreography in place',pivot:'Turning round a toe pick planted in the ice',tstep:'Running or tapping steps on the toe picks',twofs:'Spinning on both feet'}[sg.el];
+    $('sel').innerHTML=`<p class="sub">${what}: the skater stays on the spot, then carries on from <b style="color:${fcol(b.st.foot)}">${code(b.st)}</b>. Counts as programme time.</p>`+
+      durRow('sel-ipd',ipD(sg),.5,60)+
+      (ie.rot?`<div class="row"><label for="sel-turns">Turns</label><input type="number" id="sel-turns" min="0.5" max="20" step="0.5" value="${ipT(sg)}" style="grid-column:span 2"></div>`+
+        `<div class="row"><label>Rotates</label><span class="seg sm" style="grid-column:span 2"><button id="sel-ccw" aria-pressed="${!sg.cw}">↺ Anticlockwise</button><button id="sel-cw" aria-pressed="${!!sg.cw}">↻ Clockwise</button></span></div>`:'')+
+      noteBox(sg,'e.g. arm sequence, head turn on the accent')+navBtns(B,true);
     return;
   }
-  const elOpts=Object.entries(EL).filter(([k,e])=>!e.ip&&(!e.glide||OPT.moves||k==sg.el)).map(([k,e])=>`<option value="${k}"${k==sg.el?' selected':''}>${e.n} (${e.s})</option>`).join('');
+  const elOpts=Object.entries(EL).filter(([k,e])=>!e.ip&&(shown(k,e)||k==sg.el)).map(([k,e])=>`<option value="${k}"${k==sg.el?' selected':''}>${e.n} (${e.s})</option>`).join('');
   let h=`<p class="sub"><b style="color:${fcol(b.st.foot)}">${code(b.st)}</b> · ${desc(b.st)}</p>`;
   if(sg.el)h+=`<div class="row"><label for="sel-el">Entered by</label><select id="sel-el" style="grid-column:span 2">${elOpts}</select></div>`;
   if(sg.el=='twizzle'){
@@ -1186,7 +1220,7 @@ function buildPrint(){
   const tc=(t,pose)=>`<td class="n">${pose?'—':mmss(prog(t))}</td>${mu?`<td class="n">${mmss(mstart()+t)}</td>`:''}`;
   const prow=(k,t)=>`<tr><td class="n"></td><td>${POSE[k]}</td><td>—</td><td class="n">${fmt(poseD(k))} s hold</td><td class="n">—</td>${tc(t,1)}<td class="nt">${esc(seq[k]&&seq[k].note||'')}</td></tr>`;
   const shape=sg=>isStr(sg)?`${fmt(sg.len||5)} m straight`:`r ${fmt(sg.r)} m · ${sg.a}° · ${fmt(sg.r*sg.a*D)} m`;
-  const rows=prow('open',0)+B.map(b=>b.ip?`<tr><td class="n">${b.i+1}</td><td>In place</td><td>—</td><td class="n">${fmt(ipD(b.sg))} s in place</td><td class="n">—</td>${tc(starts[b.i])}<td class="nt">${esc(b.sg.note||'')}</td></tr>`:
+  const rows=prow('open',0)+B.map(b=>b.ip?`<tr><td class="n">${b.i+1}</td><td>${esc(ipN(b.sg))}</td><td>—</td><td class="n">${fmt(ipD(b.sg))} s on the spot</td><td class="n">—</td>${tc(starts[b.i])}<td class="nt">${esc(b.sg.note||'')}</td></tr>`:
     `<tr><td class="n">${b.i+1}</td><td>${b.sg.el?esc(elName(b.sg,1)):'Start'}${b.turn&&b.turn.bad?' <b>(wrong edge)</b>':''}</td><td style="color:${fcol(b.st.foot)};font-weight:700">${code(b.st)}</td><td class="n">${shape(b.sg)}</td><td class="n">${fmt(spd(b.sg))} m/s</td>${tc(starts[b.i])}<td class="nt">${esc(b.sg.note||'')}</td></tr>`).join('')+prow('close',TL.T1);
   $('printout').innerHTML=`<h1>${esc(seq.title||'Untitled programme')}</h1><p class="meta">Ice Mage · ${day} · ${totals(null)}${mu?` · music: ${esc(mu.name)} from ${mmss(mstart())}`:''}</p>`+
     (seq.notes?`<p class="pn">${esc(seq.notes)}</p>`:'')+
@@ -1199,7 +1233,7 @@ document.querySelector('.panel').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   // a new element goes in at the insert point (or the end), and the insert point moves on past it
   const put=ns=>{const k=insAt();seq.segs.splice(k,0,ns);sel=k;if(ins!=null)ins=k+1;render()};
-  if(t.dataset.el=='inplace'){commit();put({el:'inplace',d:4});return}
+  if(t.dataset.el&&EL[t.dataset.el].ip){commit();const k=t.dataset.el;put({el:k,d:EL[k].dd||4});return}
   if(t.dataset.el){
     commit();const last=edgeBefore(insAt()),k=t.dataset.el;
     const ns={el:k,r:last.r||6,a:EL[k].coil?60:90,v:spd(last)};if(k=='twizzle')ns.rot=1;if(EL[k].cusp)ns.ts=TS;
@@ -1278,6 +1312,7 @@ document.querySelector('.panel').addEventListener('change',e=>{
     commit();sg.parts=clone(sparts(sg));sg.parts[k][f]=f=='pos'?v:f=='back'?+v:+v;render();
   }
   if(id=='sel-rot'){commit();sg.rot=+e.target.value;render()}
+  if(id=='sel-turns'){const v=+e.target.value;if(v>=.5&&v<=20){commit();sg.turns=v}render()}
   if(id=='sel-exit'){commit();if(e.target.value=='auto')delete sg.exit;else sg.exit=e.target.value;render()}
 });
 
