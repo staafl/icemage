@@ -872,7 +872,7 @@ function render(){
 
 const navBtns=(B,del)=>`<div class="flex" style="margin-top:10px"><button id="sel-prev"${sel>-1?'':' disabled'}>‹ Previous</button><button id="sel-next"${sel<B.length?'':' disabled'}>Next ›</button>${del?'<button id="sel-del">Remove this element</button>':''}</div>`;
 const noteBox=(o,ph)=>`<label class="grp" for="sel-note" style="display:block">Note</label><textarea id="sel-note" rows="2" placeholder="${ph}">${esc(o&&o.note||'')}</textarea>`;
-const durRow=(id,v,mn,mx)=>`<div class="row"><label for="${id}">Duration</label><input type="range" id="${id}" min="${mn}" max="${mx}" step="0.5" value="${v}"><output id="${id}-o">${fmt(v)} s</output></div>`;
+const durRow=(id,v,mn,mx,lb='Duration')=>`<div class="row"><label for="${id}">${lb}</label><input type="range" id="${id}" min="${mn}" max="${mx}" step="0.5" value="${v}"><output id="${id}-o">${fmt(v)} s</output></div>`;
 /* the object a note belongs to: a pose lives on the sequence, everything else on its segment */
 function noteHost(make){if(!isPose(sel))return seq.segs[sel];const k=poseKey(sel);if(make&&!seq[k])seq[k]={d:poseD(k)};return seq[k]}
 function renderSel(B){
@@ -882,10 +882,10 @@ function renderSel(B){
     $('sel-sum').textContent=POSE[k];
     const st=seq.start,sb=(id,v,t)=>`<button id="${id}" aria-pressed="${v}">${t}</button>`;
     // the opening pose also sets where and how the skater starts
-    const sh=k=='open'?`<div class="grp">Start</div><div class="flex"><span class="seg">${sb('sf-L',st.foot=='L','L')}${sb('sf-R',st.foot=='R','R')}</span><span class="seg">${sb('sd-F',st.dir=='F','Fwd')}${sb('sd-B',st.dir=='B','Back')}</span><span class="seg">${sb('se-O',st.edge=='O','Out')}${sb('se-I',st.edge=='I','In')}</span></div>`+
-      `<div class="row"><label for="st-h">Heading</label><input type="range" id="st-h" min="0" max="355" step="5" value="${((st.h%360)+360)%360}"><output id="st-h-o">${((st.h%360)+360)%360}°</output></div><p class="sub">Drag the ice to move the start point.</p>`:'';
-    $('sel').innerHTML=`<p class="sub">${k=='open'?'Standing still at the start before the first movement.':'Holding still after the last edge.'} Not counted in programme time.</p>`+sh+
-      durRow('sel-pd',poseD(k),0,30)+noteBox(seq[k],k=='open'?'e.g. facing the judges, arms low':'e.g. arms up, head to the judges')+navBtns(B,false);
+    const sh=k=='open'?`<div class="grp">First edge</div><div class="flex"><span class="seg">${sb('sf-L',st.foot=='L','L')}${sb('sf-R',st.foot=='R','R')}</span><span class="seg">${sb('sd-F',st.dir=='F','Fwd')}${sb('sd-B',st.dir=='B','Back')}</span><span class="seg">${sb('se-O',st.edge=='O','Out')}${sb('se-I',st.edge=='I','In')}</span></div>`+
+      `<div class="row"><label for="st-h">Heading</label><input type="range" id="st-h" min="0" max="355" step="5" value="${((st.h%360)+360)%360}"><output id="st-h-o">${((st.h%360)+360)%360}°</output></div>`:'';
+    $('sel').innerHTML=`<p class="sub">${k=='open'?'Standing still at the start before the first movement.':'Holding still after the last edge.'} Not counted in programme time.</p>`+
+      durRow('sel-pd',poseD(k),0,30,'Pose hold')+sh+noteBox(seq[k],k=='open'?'e.g. facing the judges, arms low':'e.g. arms up, head to the judges')+navBtns(B,false);
     return;
   }
   const b=B[sel],sg=b.sg,v=spd(sg);
@@ -1097,6 +1097,11 @@ addEventListener('keydown',e=>{
   if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&document.activeElement.type!='range')return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'){e.preventDefault();e.shiftKey?doRedo():doUndo()}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='y'){e.preventDefault();doRedo()}
+  // left and right arrows step through the elements, poses included, unless a field or slider has the keys
+  else if((e.key=='ArrowLeft'||e.key=='ArrowRight')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){
+    const n=e.key=='ArrowLeft'?sel-1:sel+1;
+    if(n>=-1&&n<=seq.segs.length){e.preventDefault();if(playing)setPlay(false);sel=n;render()}
+  }
 });
 function renderOpt(){
   $('o-lbl').setAttribute('aria-pressed',OPT.labels);$('o-dash').setAttribute('aria-pressed',OPT.dashes);
